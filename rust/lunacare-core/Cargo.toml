@@ -1,0 +1,18 @@
+[package]
+name = "lunacare-core"
+version = "0.1.0"
+edition = "2021"
+description = "Portable, deterministic cycle and calendar calculations for LunaCare"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
