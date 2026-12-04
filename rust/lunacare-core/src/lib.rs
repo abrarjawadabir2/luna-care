@@ -61,8 +61,13 @@ impl CalendarDate {
 
     pub fn parse_iso(date: &str) -> Result<Self, CycleError> {
         let bytes = date.as_bytes();
-        if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-'
-            || !bytes.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+        if bytes.len() != 10
+            || bytes[4] != b'-'
+            || bytes[7] != b'-'
+            || !bytes
+                .iter()
+                .enumerate()
+                .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
         {
             return Err(CycleError::InvalidDate);
         }
@@ -132,7 +137,11 @@ impl CalendarDate {
         if !(1..=9999).contains(&year) {
             return Err(CycleError::InvalidDate);
         }
-        Self::new((year as u16), ((encoded / 100) % 100) as u8, (encoded % 100) as u8)
+        Self::new(
+            (year as u16),
+            ((encoded / 100) % 100) as u8,
+            (encoded % 100) as u8,
+        )
     }
 }
 
@@ -150,12 +159,13 @@ pub struct CycleSettings {
 
 impl CycleSettings {
     pub fn new(cycle_days: u16, period_days: u16) -> Result<Self, CycleError> {
-        if !(1..=365).contains(&cycle_days)
-            || period_days == 0 || period_days > cycle_days
-        {
+        if !(1..=365).contains(&cycle_days) || period_days == 0 || period_days > cycle_days {
             return Err(CycleError::InvalidCycleSettings);
         }
-        Ok(Self { cycle_days, period_days })
+        Ok(Self {
+            cycle_days,
+            period_days,
+        })
     }
 }
 
@@ -201,10 +211,7 @@ pub fn predicted_next_period(
 
 /// A broad, informational phase estimate from entered cycle length.
 /// Do not use this to infer fertility or support contraceptive decisions.
-pub fn estimated_phase(
-    day: u32,
-    settings: CycleSettings,
-) -> Result<PhaseEstimate, CycleError> {
+pub fn estimated_phase(day: u32, settings: CycleSettings) -> Result<PhaseEstimate, CycleError> {
     if day == 0 || day > u32::from(settings.cycle_days) {
         return Err(CycleError::InvalidCycleDay);
     }
@@ -258,8 +265,9 @@ pub extern "C" fn lunacare_next_period_yyyymmdd(
         CalendarDate::from_yyyymmdd(start),
         CycleSettings::new(cycle_days, period_days),
     ) {
-        (Ok(date), Ok(settings)) => predicted_next_period(date, settings)
-            .map_or(0, CalendarDate::to_yyyymmdd),
+        (Ok(date), Ok(settings)) => {
+            predicted_next_period(date, settings).map_or(0, CalendarDate::to_yyyymmdd)
+        }
         _ => 0,
     }
 }
@@ -284,11 +292,25 @@ mod tests {
         assert!(CalendarDate::parse_iso("2000-02-29").is_ok());
         assert!(CalendarDate::parse_iso("2028-02-29").is_ok());
         for invalid in [
-            "", "2026-02-30", "1900-02-29", "2027-02-29", "0000-01-01",
-            "9999-13-01", "2026-00-10", "2026-01-00", "2026-1-01",
-            "2026-12-1", "2026/12/01", "hello", "2026-１２-01",
+            "",
+            "2026-02-30",
+            "1900-02-29",
+            "2027-02-29",
+            "0000-01-01",
+            "9999-13-01",
+            "2026-00-10",
+            "2026-01-00",
+            "2026-1-01",
+            "2026-12-1",
+            "2026/12/01",
+            "hello",
+            "2026-１２-01",
         ] {
-            assert_eq!(CalendarDate::parse_iso(invalid), Err(CycleError::InvalidDate), "{invalid}");
+            assert_eq!(
+                CalendarDate::parse_iso(invalid),
+                Err(CycleError::InvalidDate),
+                "{invalid}"
+            );
         }
     }
 
@@ -306,32 +328,55 @@ mod tests {
         for year in [1, 4, 100, 400, 1600, 1900, 1970, 2000, 2026, 2400, 9999] {
             for month in 1..=12 {
                 let date = CalendarDate::new(year, month, 1).unwrap();
-                assert_eq!(CalendarDate::from_day_number(date.day_number()).unwrap(), date);
+                assert_eq!(
+                    CalendarDate::from_day_number(date.day_number()).unwrap(),
+                    date
+                );
                 let last_day = CalendarDate::new(year, month, 28).unwrap();
-                assert_eq!(CalendarDate::from_day_number(last_day.day_number()).unwrap(), last_day);
+                assert_eq!(
+                    CalendarDate::from_day_number(last_day.day_number()).unwrap(),
+                    last_day
+                );
             }
         }
-        assert_eq!(CalendarDate::from_day_number(d("0001-01-01").day_number()-1),
-                   Err(CycleError::DateOutOfRange));
+        assert_eq!(
+            CalendarDate::from_day_number(d("0001-01-01").day_number() - 1),
+            Err(CycleError::DateOutOfRange)
+        );
         assert_eq!(d("9999-12-31").add_days(1), Err(CycleError::DateOutOfRange));
-        assert_eq!(d("0001-01-01").add_days(-1), Err(CycleError::DateOutOfRange));
-        assert_eq!(d("2026-01-01").add_days(i64::MAX), Err(CycleError::DateOutOfRange));
+        assert_eq!(
+            d("0001-01-01").add_days(-1),
+            Err(CycleError::DateOutOfRange)
+        );
+        assert_eq!(
+            d("2026-01-01").add_days(i64::MAX),
+            Err(CycleError::DateOutOfRange)
+        );
     }
 
     #[test]
     fn validates_cycle_lengths_and_rejects_silent_defaults() {
         assert_eq!(CycleSettings::new(28, 5).unwrap().cycle_days, 28);
         for (c, p) in [(0, 5), (366, 5), (28, 0), (28, 29)] {
-            assert_eq!(CycleSettings::new(c, p), Err(CycleError::InvalidCycleSettings));
+            assert_eq!(
+                CycleSettings::new(c, p),
+                Err(CycleError::InvalidCycleSettings)
+            );
         }
     }
 
     #[test]
     fn predicted_period_and_cycle_day() {
         let settings = CycleSettings::new(28, 5).unwrap();
-        assert_eq!(predicted_next_period(d("2026-11-17"), settings).unwrap(), d("2026-12-15"));
+        assert_eq!(
+            predicted_next_period(d("2026-11-17"), settings).unwrap(),
+            d("2026-12-15")
+        );
         assert_eq!(cycle_day(d("2026-12-01"), d("2026-12-01")), Ok(1));
-        assert_eq!(cycle_day(d("2026-12-05"), d("2026-12-04")), Err(CycleError::FutureStartDate));
+        assert_eq!(
+            cycle_day(d("2026-12-05"), d("2026-12-04")),
+            Err(CycleError::FutureStartDate)
+        );
     }
 
     #[test]
@@ -341,20 +386,35 @@ mod tests {
         assert_eq!(estimated_phase(8, settings), Ok(PhaseEstimate::Follicular));
         assert_eq!(estimated_phase(14, settings), Ok(PhaseEstimate::MidCycle));
         assert_eq!(estimated_phase(22, settings), Ok(PhaseEstimate::Luteal));
-        assert_eq!(estimated_phase(0, settings), Err(CycleError::InvalidCycleDay));
-        assert_eq!(estimated_phase(29, settings), Err(CycleError::InvalidCycleDay));
+        assert_eq!(
+            estimated_phase(0, settings),
+            Err(CycleError::InvalidCycleDay)
+        );
+        assert_eq!(
+            estimated_phase(29, settings),
+            Err(CycleError::InvalidCycleDay)
+        );
     }
 
     #[test]
     fn scalar_abi_rejects_invalid_values_and_matches_core() {
         assert_eq!(lunacare_days_between_yyyymmdd(20261201, 20261204), 3);
-        assert_eq!(lunacare_days_between_yyyymmdd(20260230, 20261204), INVALID_DAY_RESULT);
-        assert_eq!(lunacare_cycle_day_yyyymmdd(20261205, 20261204), INVALID_DAY_RESULT);
+        assert_eq!(
+            lunacare_days_between_yyyymmdd(20260230, 20261204),
+            INVALID_DAY_RESULT
+        );
+        assert_eq!(
+            lunacare_cycle_day_yyyymmdd(20261205, 20261204),
+            INVALID_DAY_RESULT
+        );
         assert_eq!(lunacare_next_period_yyyymmdd(20261117, 28, 5), 20261215);
         assert_eq!(lunacare_next_period_yyyymmdd(20260230, 28, 5), 0);
         assert_eq!(lunacare_valid_cycle_settings(28, 5), 1);
         assert_eq!(lunacare_valid_cycle_settings(-1, 5), 0);
         assert_eq!(lunacare_valid_cycle_settings(28, 29), 0);
-        assert_eq!(CalendarDate::from_yyyymmdd(u32::MAX), Err(CycleError::InvalidDate));
+        assert_eq!(
+            CalendarDate::from_yyyymmdd(u32::MAX),
+            Err(CycleError::InvalidDate)
+        );
     }
 }
