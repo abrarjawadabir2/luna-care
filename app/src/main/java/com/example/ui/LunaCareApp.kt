@@ -1255,6 +1255,12 @@ fun DashboardTab(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
                     Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val overview = lastLog?.let { log ->
+                            CycleUtils.getCycleOverviewOrNull(
+                                log.startDate, todayStr,
+                                profile.averageCycleLength, profile.averagePeriodLength
+                            )
+                        }
                         if (lastLog == null) {
                             Icon(Icons.Default.CalendarMonth, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
                             Spacer(modifier = Modifier.height(12.dp))
@@ -1268,13 +1274,27 @@ fun DashboardTab(
                                 Text("Add a period date")
                                 Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
                             }
+                        } else if (overview == null) {
+                            Text(
+                                "Cycle estimate unavailable",
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                "Your recorded dates or cycle settings may be incomplete, in the future, or older than one estimated cycle. Add a recent period to refresh your estimate.",
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center
+                            )
+                            TextButton(onClick = { onQuickNavigate(SelfTrackingTab.Cycle) }) {
+                                Text("Review period dates")
+                            }
                         } else {
-                            val cycleDay = CycleUtils.getCurrentCycleDay(lastLog.startDate, todayStr)
-                            val predicted = CycleUtils.getPredictedNextPeriod(lastLog.startDate, profile.averageCycleLength)
-                            val daysUntil = CycleUtils.getDaysBetween(todayStr, predicted)
-                            val phase = CycleUtils.getCyclePhase(cycleDay, profile.averageCycleLength, profile.averagePeriodLength)
+                            val cycleDay = overview.cycleDay
+                            val daysUntil = overview.daysUntilNextPeriod
+                            val phase = overview.estimatedPhase
 
-                            Text(phase, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
+                            Text("Estimated: $phase", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.height(12.dp))
                             Box(
                                 modifier = Modifier.size(140.dp).clip(CircleShape)
@@ -1537,6 +1557,13 @@ fun CycleTab(profile: Profile, viewModel: LunaViewModel) {
                 Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(value = startDate, onValueChange = { startDate = it }, label = { Text("Start Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(value = endDate, onValueChange = { endDate = it }, label = { Text("End Date (optional)") }, placeholder = { Text("Leave blank if ongoing") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    if (!CycleUtils.isValidPeriodRange(startDate, endDate.ifBlank { null })) {
+                        Text(
+                            "Use real dates (YYYY-MM-DD). The end date cannot be earlier than the start date.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     Text("Flow Level", fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Spotting", "Light", "Medium", "Heavy").forEach { level ->
@@ -1562,12 +1589,15 @@ fun CycleTab(profile: Profile, viewModel: LunaViewModel) {
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    if (CycleUtils.isValidDate(startDate)) {
-                        viewModel.addPeriodLog(startDate, endDate.ifBlank { null }, flowLevel, selectedSymptoms.toList(), notes.ifBlank { null })
-                        showLogDialog = false
-                    }
-                }) { Text("Save") }
+                Button(
+                    onClick = {
+                        if (CycleUtils.isValidPeriodRange(startDate, endDate.ifBlank { null })) {
+                            viewModel.addPeriodLog(startDate, endDate.ifBlank { null }, flowLevel, selectedSymptoms.toList(), notes.ifBlank { null })
+                            showLogDialog = false
+                        }
+                    },
+                    enabled = CycleUtils.isValidPeriodRange(startDate, endDate.ifBlank { null })
+                ) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { showLogDialog = false }) { Text("Cancel") } }
         )
