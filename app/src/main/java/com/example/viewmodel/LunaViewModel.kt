@@ -224,6 +224,7 @@ class LunaViewModel(application: Application) : AndroidViewModel(application) {
     // ==============================
 
     fun updateCycleSettings(cycleLength: Int, periodLength: Int) {
+        if (cycleLength !in 1..365 || periodLength !in 1..cycleLength) return
         viewModelScope.launch {
             val current = repository.getProfileSync() ?: Profile()
             repository.saveProfile(current.copy(
@@ -377,8 +378,9 @@ class LunaViewModel(application: Application) : AndroidViewModel(application) {
         symptoms: List<String>,
         notes: String?
     ) {
+        if (!CycleUtils.isValidPeriodRange(startDate, endDate)) return
         viewModelScope.launch {
-            if (!CycleUtils.isValidDate(startDate)) return@launch
+            if (!CycleUtils.isValidPeriodRange(startDate, endDate)) return@launch
             repository.insertPeriodLog(
                 PeriodLog(
                     startDate = startDate,
