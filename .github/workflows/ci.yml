@@ -186,6 +186,18 @@ jobs:
         run: |
           test "$(cargo run --quiet --locked --bin lunacare-cycle -- days-between 2026-12-01 2026-12-04)" = "3"
           test "$(cargo run --quiet --locked --bin lunacare-cycle -- predict 2026-11-17 28 5)" = "2026-12-15"
+      - name: Check audited native ABI formatting and Clippy
+        working-directory: rust/lunacare-ffi
+        shell: bash
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Test and release-build audited native ABI
+        working-directory: rust/lunacare-ffi
+        shell: bash
+        run: |
+          cargo test --locked
+          cargo build --release --locked
 
   # ==========================================
   # 1. LINT
