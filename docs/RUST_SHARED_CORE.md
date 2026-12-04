@@ -4,7 +4,7 @@
 
 The standalone `rust/lunacare-core` crate implements strict proleptic-Gregorian date validation, leap-year/date arithmetic, cycle-setting validation, an informational cycle-day estimate, a simple predicted-next-period calculation, and an estimated phase label. The crate has **no third-party runtime dependencies** and uses integer arithmetic with no timezone, network, database or OS dependencies.
 
-It builds a portable CLI, an ordinary Rust library, a C-compatible dynamic library and a static library. The C surface in `include/lunacare_core.h` passes only integers, avoiding pointers and ownership issues at that interface.
+The fully safe `lunacare-core` library builds as an `rlib` and includes a portable CLI. A separate **`rust/lunacare-ffi`** shim builds the C-compatible dynamic and static libraries; its contract lives in `rust/lunacare-ffi/include/lunacare_core.h`. This isolates Rust's explicitly unsafe symbol-export attributes from the `#![forbid(unsafe_code)]` pure domain crate. The shim itself uses no unsafe blocks and passes only integers, with no pointers or allocator ownership transfers.
 
 This is **not** a fertility predictor, ovulation detector, diagnosis, or contraception tool. The calendar-based phase names are heuristics and must be presented as estimates.
 
@@ -18,6 +18,11 @@ cargo test --locked
 cargo build --release --locked
 cargo run --release --locked --bin lunacare-cycle -- days-between 2026-12-01 2026-12-04
 cargo run --release --locked --bin lunacare-cycle -- predict 2026-11-17 28 5
+cd ../lunacare-ffi
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo build --release --locked
 ```
 
 Expected CLI results: `3` and `2026-12-15`, respectively. The CLI exits nonzero for malformed input, out-of-range dates and invalid durations.
@@ -31,7 +36,7 @@ GitHub CI builds and tests the Rust crate on actual Linux, Windows and macOS run
 - Cycle-setting constraints and sample prediction
 - End-before-start periods and stale/future recorded periods
 
-The C header is a documented interface for a later UniFFI or JNI wrapper. A C ABI by itself is **not** callable from Android Kotlin without a real binding, architecture-specific packaged binaries, lifecycle handling, and device/emulator tests. No JNI performance improvement is claimed in this PR.
+The audited C ABI shim is a documented interface for a later platform-specific JNI or Swift wrapper. A C ABI by itself is **not** callable from Android Kotlin without a real binding, architecture-specific packaged binaries, lifecycle handling, and device/emulator tests. No JNI performance improvement is claimed in this PR.
 
 ## Performance and deployment reality
 
