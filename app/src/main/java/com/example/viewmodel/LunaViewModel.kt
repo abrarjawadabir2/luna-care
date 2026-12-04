@@ -378,8 +378,9 @@ class LunaViewModel(application: Application) : AndroidViewModel(application) {
         symptoms: List<String>,
         notes: String?
     ) {
+        if (!CycleUtils.isValidPeriodRange(startDate, endDate)) return
         viewModelScope.launch {
-            if (!CycleUtils.isValidDate(startDate)) return@launch
+            if (!CycleUtils.isValidPeriodRange(startDate, endDate)) return@launch
             repository.insertPeriodLog(
                 PeriodLog(
                     startDate = startDate,
