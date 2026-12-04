@@ -342,6 +342,4 @@ mod tests {
             Err(CycleError::InvalidCycleDay)
         );
     }
-
-
 }
