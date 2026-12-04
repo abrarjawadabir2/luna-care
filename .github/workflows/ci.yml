@@ -153,6 +153,40 @@ jobs:
       - name: Run Tests
         working-directory: backend-rust
         run: cargo test
+  # Cross-platform Rust core. Compiles and runs on the actual host OS;
+  # platform bridges and Android packaging are separate release gates.
+  portable-rust-core:
+    name: Portable Rust cycle core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check Rust formatting
+        working-directory: rust/lunacare-core
+        run: cargo fmt --check
+      - name: Lint all Rust targets
+        working-directory: rust/lunacare-core
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test calendar and cycle boundary conditions
+        working-directory: rust/lunacare-core
+        run: cargo test --locked
+      - name: Build optimized host library and portable CLI
+        working-directory: rust/lunacare-core
+        run: cargo build --release --locked
+      - name: Verify portable command-line result
+        working-directory: rust/lunacare-core
+        shell: bash
+        run: |
+          test "$(cargo run --quiet --locked --bin lunacare-cycle -- days-between 2026-12-01 2026-12-04)" = "3"
+          test "$(cargo run --quiet --locked --bin lunacare-cycle -- predict 2026-11-17 28 5)" = "2026-12-15"
+
   # ==========================================
   # 1. LINT
   # ==========================================
@@ -296,7 +330,7 @@ jobs:
   build:
     name: Build Debug APK
     runs-on: ubuntu-latest
-    needs: [lint, test, security-audit, backend-test, rust-test, web-browser-journeys, infrastructure-validation]
+    needs: [lint, test, security-audit, backend-test, rust-test, portable-rust-core, web-browser-journeys, infrastructure-validation]
     steps:
       - uses: actions/checkout@v7
       - name: Set up JDK ${{ env.JAVA_VERSION }}
