@@ -8,9 +8,7 @@
 //!
 //! Host-OS builds do not constitute Android JNI, iOS or web integration.
 
-use lunacare_core::{
-    cycle_day, days_between, predicted_next_period, CalendarDate, CycleSettings,
-};
+use lunacare_core::{cycle_day, days_between, predicted_next_period, CalendarDate, CycleSettings};
 
 pub const INVALID_DAY_RESULT: i32 = i32::MIN;
 
@@ -82,12 +80,21 @@ mod tests {
 
     #[test]
     fn invalid_input_has_explicit_sentinels() {
-        assert_eq!(lunacare_days_between_yyyymmdd(20260230, 20261204), INVALID_DAY_RESULT);
-        assert_eq!(lunacare_cycle_day_yyyymmdd(20261205, 20261204), INVALID_DAY_RESULT);
+        assert_eq!(
+            lunacare_days_between_yyyymmdd(20260230, 20261204),
+            INVALID_DAY_RESULT
+        );
+        assert_eq!(
+            lunacare_cycle_day_yyyymmdd(20261205, 20261204),
+            INVALID_DAY_RESULT
+        );
         assert_eq!(lunacare_next_period_yyyymmdd(20260230, 28, 5), 0);
         assert_eq!(lunacare_next_period_yyyymmdd(20261117, 0, 5), 0);
         assert_eq!(lunacare_valid_cycle_settings(-1, 5), 0);
         assert_eq!(lunacare_valid_cycle_settings(28, 29), 0);
-        assert_eq!(lunacare_days_between_yyyymmdd(u32::MAX, 20261204), INVALID_DAY_RESULT);
+        assert_eq!(
+            lunacare_days_between_yyyymmdd(u32::MAX, 20261204),
+            INVALID_DAY_RESULT
+        );
     }
 }
