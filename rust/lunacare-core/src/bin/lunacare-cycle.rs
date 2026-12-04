@@ -57,8 +57,7 @@ mod tests {
 
     #[test]
     fn smoke_test_cli() {
-        let args = ["days-between", "2026-12-01", "2026-12-04"]
-            .map(str::to_string);
+        let args = ["days-between", "2026-12-01", "2026-12-04"].map(str::to_string);
         assert_eq!(run(&args).unwrap(), "3");
         let args = ["predict", "2026-11-17", "28", "5"].map(str::to_string);
         assert_eq!(run(&args).unwrap(), "2026-12-15");
