@@ -80,7 +80,7 @@ impl CalendarDate {
 
     #[must_use]
     pub fn is_leap_year(year: u16) -> bool {
-        year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+        year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400))
     }
 
     /// Days since 1970-01-01. Integer-only; no timezone or locale dependence.
@@ -138,7 +138,7 @@ impl CalendarDate {
             return Err(CycleError::InvalidDate);
         }
         Self::new(
-            (year as u16),
+            year as u16,
             ((encoded / 100) % 100) as u8,
             (encoded % 100) as u8,
         )
@@ -225,59 +225,6 @@ pub fn estimated_phase(day: u32, settings: CycleSettings) -> Result<PhaseEstimat
     } else {
         PhaseEstimate::Luteal
     })
-}
-
-// Scalar-only C ABI permits future Swift/C/JNI wrappers with no pointers,
-// implicit ownership transfers or heap allocations across the boundary.
-// It does NOT package this library into Android or iOS by itself.
-// Invalid-input sentinel for day arithmetic: i32::MIN; for dates: 0.
-pub const INVALID_DAY_RESULT: i32 = i32::MIN;
-
-#[no_mangle]
-pub extern "C" fn lunacare_days_between_yyyymmdd(start: u32, end: u32) -> i32 {
-    match (
-        CalendarDate::from_yyyymmdd(start),
-        CalendarDate::from_yyyymmdd(end),
-    ) {
-        (Ok(a), Ok(b)) => days_between(a, b) as i32,
-        _ => INVALID_DAY_RESULT,
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn lunacare_cycle_day_yyyymmdd(start: u32, today: u32) -> i32 {
-    match (
-        CalendarDate::from_yyyymmdd(start),
-        CalendarDate::from_yyyymmdd(today),
-    ) {
-        (Ok(a), Ok(b)) => cycle_day(a, b).map_or(INVALID_DAY_RESULT, |n| n as i32),
-        _ => INVALID_DAY_RESULT,
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn lunacare_next_period_yyyymmdd(
-    start: u32,
-    cycle_days: u16,
-    period_days: u16,
-) -> u32 {
-    match (
-        CalendarDate::from_yyyymmdd(start),
-        CycleSettings::new(cycle_days, period_days),
-    ) {
-        (Ok(date), Ok(settings)) => {
-            predicted_next_period(date, settings).map_or(0, CalendarDate::to_yyyymmdd)
-        }
-        _ => 0,
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn lunacare_valid_cycle_settings(cycle_days: i32, period_days: i32) -> i32 {
-    match (u16::try_from(cycle_days), u16::try_from(period_days)) {
-        (Ok(cycle), Ok(period)) if CycleSettings::new(cycle, period).is_ok() => 1,
-        _ => 0,
-    }
 }
 
 #[cfg(test)]
@@ -396,25 +343,5 @@ mod tests {
         );
     }
 
-    #[test]
-    fn scalar_abi_rejects_invalid_values_and_matches_core() {
-        assert_eq!(lunacare_days_between_yyyymmdd(20261201, 20261204), 3);
-        assert_eq!(
-            lunacare_days_between_yyyymmdd(20260230, 20261204),
-            INVALID_DAY_RESULT
-        );
-        assert_eq!(
-            lunacare_cycle_day_yyyymmdd(20261205, 20261204),
-            INVALID_DAY_RESULT
-        );
-        assert_eq!(lunacare_next_period_yyyymmdd(20261117, 28, 5), 20261215);
-        assert_eq!(lunacare_next_period_yyyymmdd(20260230, 28, 5), 0);
-        assert_eq!(lunacare_valid_cycle_settings(28, 5), 1);
-        assert_eq!(lunacare_valid_cycle_settings(-1, 5), 0);
-        assert_eq!(lunacare_valid_cycle_settings(28, 29), 0);
-        assert_eq!(
-            CalendarDate::from_yyyymmdd(u32::MAX),
-            Err(CycleError::InvalidDate)
-        );
-    }
+
 }
