@@ -532,18 +532,22 @@ class LunaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Legacy journal entry
+    // Legacy journal entry (encrypted at rest; fails closed if Keystore encryption fails)
     fun addJournalEntry(title: String, body: String, moodTag: String?, cyclePhase: String?) {
+        val trimmedBody = body.trim()
+        if (trimmedBody.isBlank()) return
         viewModelScope.launch {
+            val encryptedBody = SecurityUtils.encryptJournalBody(trimmedBody) ?: return@launch
             repository.insertJournalEntry(
                 JournalEntry(
                     date = CycleUtils.getTodayString(),
-                    title = title,
-                    body = body,
+                    title = title.trim().ifBlank { "Reflections" },
+                    body = encryptedBody,
                     moodTag = moodTag,
                     cyclePhase = cyclePhase
                 )
             )
+            logAudit("USER", "insert", "journal_entries", null)
         }
     }
 

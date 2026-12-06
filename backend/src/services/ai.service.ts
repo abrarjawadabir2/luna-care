@@ -26,7 +26,13 @@ export class AiService {
   }
 
   static async processChat(userId: string, isPremium: boolean, message: string, topic: string) {
-    // 1. Crisis intervention check
+    const env = getEnv();
+    const currentMonth = new Date().toISOString().substring(0, 7);
+    const limit = isPremium ? env.AI_PREMIUM_TIER_LIMIT : env.AI_FREE_TIER_LIMIT;
+    const profile = db.getProfile(userId);
+    const usedThisMonth = profile && profile.aiCurrentMonth === currentMonth ? profile.aiMessagesUsedThisMonth : 0;
+
+    // 1. Crisis intervention check (never charges quota)
     if (this.isCrisis(message)) {
       logger.warn('ai.crisis_detected', { userId, topic });
       await AuditService.recordEvent({
@@ -40,12 +46,11 @@ export class AiService {
       return {
         reply: 'I notice you may be going through something very difficult. Please reach out to emergency services or a crisis line immediately. Your life and safety matter deeply. LunaCare cannot provide crisis support — please contact a professional immediately (e.g., dial 988 or your local emergency line).',
         isCrisis: true,
-        remainingMessages: 0
+        remainingMessages: Math.max(0, limit - usedThisMonth)
       };
     }
 
     // 2. Server-side quota validation
-    const profile = db.getProfile(userId);
     if (!profile) {
       await AuditService.recordEvent({
         eventType: 'ai.request.rejected',
@@ -57,11 +62,6 @@ export class AiService {
       });
       throw new Error('PROFILE_NOT_FOUND');
     }
-
-    const env = getEnv();
-    const currentMonth = new Date().toISOString().substring(0, 7);
-    const usedThisMonth = profile.aiCurrentMonth === currentMonth ? profile.aiMessagesUsedThisMonth : 0;
-    const limit = isPremium ? env.AI_PREMIUM_TIER_LIMIT : env.AI_FREE_TIER_LIMIT;
 
     if (usedThisMonth >= limit) {
       await AuditService.recordEvent({

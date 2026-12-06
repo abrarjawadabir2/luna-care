@@ -2044,7 +2044,10 @@ fun JournalTab(profile: Profile, viewModel: LunaViewModel) {
         item {
             OutlinedTextField(value = search, onValueChange = { search = it }, placeholder = { Text("Search…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
-        val filtered = entries.filter { it.title.contains(search, true) || it.body.contains(search, true) }
+        val filtered = entries.filter {
+            val decrypted = SecurityUtils.decryptJournalBody(it.body)
+            it.title.contains(search, true) || decrypted.contains(search, true)
+        }
         if (filtered.isEmpty()) {
             item {
                 Column(modifier = Modifier.fillMaxWidth().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2061,6 +2064,7 @@ fun JournalTab(profile: Profile, viewModel: LunaViewModel) {
             }
         } else {
             items(filtered) { entry ->
+                val displayBody = SecurityUtils.decryptJournalBody(entry.body)
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2068,7 +2072,7 @@ fun JournalTab(profile: Profile, viewModel: LunaViewModel) {
                             IconButton(onClick = { viewModel.deleteJournalEntry(entry.id) }) { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) }
                         }
                         Text(CycleUtils.formatDisplayDate(entry.date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-                        Text(entry.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
+                        Text(displayBody, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
                     }
                 }
             }
