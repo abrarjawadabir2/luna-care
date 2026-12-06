@@ -1,57 +1,45 @@
-# LunaCare portable Rust cycle core
+# LunaCare Rust Architecture: Cycle Core, FFI Shim, File Inspector, and PostgreSQL API
 
-## What is implemented
+## Components
 
-The standalone `rust/lunacare-core` crate implements strict proleptic-Gregorian date validation, leap-year/date arithmetic, cycle-setting validation, an informational cycle-day estimate, a simple predicted-next-period calculation, and an estimated phase label. The crate has **no third-party runtime dependencies** and uses integer arithmetic with no timezone, network, database or OS dependencies.
+1. **`rust/lunacare-core`** (`#![forbid(unsafe_code)]`, zero runtime dependencies):
+   - Strict proleptic-Gregorian `CalendarDate` validation, leap-year/date arithmetic, `CycleSettings` validation, cycle-day estimate, predicted-next-period calculation, and informational `PhaseEstimate` labels, plus the `lunacare-cycle` CLI.
+   - Calendar phase labels are personal tracking heuristics, **not** ovulation detection, diagnosis, or contraception guidance.
+2. **`rust/lunacare-ffi`**:
+   - Standalone native library package exposing scalar C ABI symbols (`rust/lunacare-ffi/include/lunacare_core.h`) while keeping `lunacare-core` 100% free of FFI export attributes.
+3. **`backend-rust`** (`file-inspector` binary worker — separate component):
+   - Standalone stdin/stdout binary worker enforcing 5 MB byte limits and strict magic-byte/header validation for PNG (`IHDR` + non-zero dimensions), JPEG (non-zero marker + `SOF` segment bounds), PDF (`%PDF-` + version digit), and WebP (`RIFF` size + `WEBP` FourCC).
+4. **`rust/lunacare-api`** (`#![forbid(unsafe_code)]`, Axum + `sqlx` PostgreSQL):
+   - Incremental Rust HTTP API and PostgreSQL storage backend (`database/migrations/*.sql`) reusing `lunacare-core` for calendar/range validation and invoking `backend-rust/file-inspector` for authenticated upload byte inspection.
+   - Implements `/healthz` and `/api/v1/*` (`auth`, `me`, `profile`, `users`, `u/:username`, `account`, `periods`, `moods`, `health/behaviour`, `journal`, `location`, `uploads/inspect`, `ai/chat`, `audit/logs`) with HS256 JWT verification against live account rows, per-user ownership checks (`403 FORBIDDEN` on cross-user access), 30-day username reservations, recursive audit sanitization over append-only PostgreSQL `audit_logs`, honest `deliveryImplemented: false` OTP/password-reset responses, honest `503 AI_SERVICE_UNAVAILABLE` without fake replies or quota burn when Gemini is unconfigured, and the production startup guard (`PRODUCTION_STORAGE_VERIFIED=true`).
 
-The fully safe `lunacare-core` library builds as an `rlib` and includes a portable CLI. A separate **`rust/lunacare-ffi`** shim builds the C-compatible dynamic and static libraries; its contract lives in `rust/lunacare-ffi/include/lunacare_core.h`. This isolates Rust's explicitly unsafe symbol-export attributes from the `#![forbid(unsafe_code)]` pure domain crate. The shim itself uses no unsafe blocks and passes only integers, with no pointers or allocator ownership transfers.
-
-This is **not** a fertility predictor, ovulation detector, diagnosis, or contraception tool. The calendar-based phase names are heuristics and must be presented as estimates.
-
-## Local development
+## Verification Commands
 
 ```sh
-cd rust/lunacare-core
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
-cargo build --release --locked
-cargo run --release --locked --bin lunacare-cycle -- days-between 2026-12-01 2026-12-04
-cargo run --release --locked --bin lunacare-cycle -- predict 2026-11-17 28 5
-cd ../lunacare-ffi
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
-cargo build --release --locked
+# 1. Separate file-inspector worker
+cargo fmt --manifest-path backend-rust/Cargo.toml --check
+cargo clippy --manifest-path backend-rust/Cargo.toml --all-targets --all-features -- -D warnings
+cargo test --manifest-path backend-rust/Cargo.toml
+
+# 2. Portable cycle core & FFI shim
+cargo fmt --manifest-path rust/lunacare-core/Cargo.toml --check
+cargo clippy --manifest-path rust/lunacare-core/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path rust/lunacare-core/Cargo.toml --locked
+
+cargo fmt --manifest-path rust/lunacare-ffi/Cargo.toml --check
+cargo clippy --manifest-path rust/lunacare-ffi/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path rust/lunacare-ffi/Cargo.toml --locked
+
+# 3. Rust API + PostgreSQL storage & Fastify contract parity
+cargo fmt --manifest-path rust/lunacare-api/Cargo.toml --check
+cargo clippy --manifest-path rust/lunacare-api/Cargo.toml --locked --all-targets --all-features -- -D warnings
+REQUIRE_POSTGRES_TESTS=1 TEST_DATABASE_ADMIN_URL=postgres://postgres@127.0.0.1:55432/postgres \
+  cargo test --manifest-path rust/lunacare-api/Cargo.toml --locked
+python3 scripts/test_rust_fastify_contract_parity.py
 ```
 
-Expected CLI results: `3` and `2026-12-15`, respectively. The CLI exits nonzero for malformed input, out-of-range dates and invalid durations.
+## Platform & Release Reality
 
-GitHub CI builds and tests the Rust crate on actual Linux, Windows and macOS runners. A host build on macOS is not an iOS build; a host Windows build is not an Android build.
-
-## Android compatibility and current execution path
-
-**Android continues to use Kotlin `CycleUtils` at runtime** until a carefully reviewed native packaging and binding integration is added. That adapter now has strict date validation and avoids displaying stale/future cycle phases. It has deterministic JUnit vectors matching Rust for:
-- Leap years, impossible dates and day differences
-- Cycle-setting constraints and sample prediction
-- End-before-start periods and stale/future recorded periods
-
-The audited C ABI shim is a documented interface for a later platform-specific JNI or Swift wrapper. A C ABI by itself is **not** callable from Android Kotlin without a real binding, architecture-specific packaged binaries, lifecycle handling, and device/emulator tests. No JNI performance improvement is claimed in this PR.
-
-## Performance and deployment reality
-
-The Rust crate uses integer-only calendar arithmetic and a release profile with optimization and thin LTO. That makes it an efficient shared **candidate**, but no Kotlin-vs-Rust timing has been measured. Small calculations may be faster in Kotlin once JNI boundary overhead is counted. Benchmark measured end-to-end workloads before moving hot paths.
-
-Cross-platform packaging requires separate work:
-- Android: arm64-v8a/x86_64 (and supported additional ABIs) native libraries; verified JNI/UniFFI bindings, device tests
-- iOS: Swift bindings and Xcode device/simulator builds
-- Desktop: Windows/macOS/Linux native build targets, signed installers where appropriate
-- Web: wasm32 target and a safe web adapter, only if actual shared functionality warrants it
-
-The current app contains sensitive personal-health data. Do not move local Room data, expose files, enable cloud sync, or ship production signing credentials as part of native-core migration. Existing backend in-memory persistence and production readiness guards remain unchanged.
-
-## Regression and security decisions
-
-Inputs are strictly validated and years outside 0001..9999 are rejected. Invalid scalar C calls return explicit sentinels (`INT32_MIN` for day calculations, `0` for dates and invalid settings). No pointers, string buffers or raw medical records cross the present C ABI. `#![forbid(unsafe_code)]` is enabled. A future JNI adapter must perform proper exception handling and native library loading, and should avoid per-item calls for tiny operations.
-
-**Do not claim LunaCare is production-ready** based on passing Rust tests. Persistent account storage, native packaging on mobile, accessibility, data preservation, and consent-based real-user testing are separate release gates.
+- **Android (`app/`):** Continues running Kotlin + Jetpack Compose + Room SQLite locally (including `CycleUtils.kt` verified against `lunacare-core` parity vectors). Native JNI/UniFFI bindings and multi-ABI `jniLibs` packaging are **not** built or wired into Android yet.
+- **TypeScript/Fastify (`backend/`):** Preserved intact as the reference specification for side-by-side HTTP contract and cross-user isolation tests (`scripts/test_rust_fastify_contract_parity.py`).
+- **Remaining Release Blockers:** Durable encrypted object storage for uploads (public document upload remains disabled), real SMS/email OTP & password-reset provider integration, Turnstile middleware wiring on public auth routes, managed production PostgreSQL backups/TLS/pooling verification before setting `PRODUCTION_STORAGE_VERIFIED=true`, physical Android device & emulator verification, and consented human usability testing.
