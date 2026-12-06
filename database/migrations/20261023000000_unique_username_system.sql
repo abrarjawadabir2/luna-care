@@ -44,10 +44,31 @@ create table if not exists public.username_reservations (
 
 alter table public.username_reservations enable row level security;
 
--- Only service role and original owner can view their reservation
+-- Only trusted service context, admin, and original owner can access or manage reservations
+drop policy if exists "username_reservations_select_own" on public.username_reservations;
 create policy "username_reservations_select_own"
     on public.username_reservations for select
-    using (auth.uid() = original_user_id or public.get_current_user_role() in ('ADMIN', 'SUPER_ADMIN'));
+    using (
+        public.current_app_user_id() = original_user_id
+        or public.is_trusted_service_context()
+        or public.get_current_user_role() in ('ADMIN', 'SUPER_ADMIN')
+    );
+
+drop policy if exists "username_reservations_insert_own" on public.username_reservations;
+create policy "username_reservations_insert_own"
+    on public.username_reservations for insert
+    with check (public.current_app_user_id() = original_user_id or public.is_trusted_service_context());
+
+drop policy if exists "username_reservations_update_own" on public.username_reservations;
+create policy "username_reservations_update_own"
+    on public.username_reservations for update
+    using (public.current_app_user_id() = original_user_id or public.is_trusted_service_context())
+    with check (public.current_app_user_id() = original_user_id or public.is_trusted_service_context());
+
+drop policy if exists "username_reservations_delete_own" on public.username_reservations;
+create policy "username_reservations_delete_own"
+    on public.username_reservations for delete
+    using (public.current_app_user_id() = original_user_id or public.is_trusted_service_context());
 
 -------------------------------------------------------------------------------
 -- 4. PUBLIC PROFILE VIEW WITH STRICT FIELD ALLOWLIST
