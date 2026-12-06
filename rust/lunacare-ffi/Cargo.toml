@@ -1,0 +1,19 @@
+[package]
+name = "lunacare-ffi"
+version = "0.1.0"
+edition = "2021"
+description = "Audited scalar C ABI around the safe LunaCare Rust domain core"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+lunacare-core = { path = "../lunacare-core" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"

@@ -224,6 +224,7 @@ class LunaViewModel(application: Application) : AndroidViewModel(application) {
     // ==============================
 
     fun updateCycleSettings(cycleLength: Int, periodLength: Int) {
+        if (cycleLength !in 1..365 || periodLength !in 1..cycleLength) return
         viewModelScope.launch {
             val current = repository.getProfileSync() ?: Profile()
             repository.saveProfile(current.copy(
@@ -377,8 +378,9 @@ class LunaViewModel(application: Application) : AndroidViewModel(application) {
         symptoms: List<String>,
         notes: String?
     ) {
+        if (!CycleUtils.isValidPeriodRange(startDate, endDate)) return
         viewModelScope.launch {
-            if (!CycleUtils.isValidDate(startDate)) return@launch
+            if (!CycleUtils.isValidPeriodRange(startDate, endDate)) return@launch
             repository.insertPeriodLog(
                 PeriodLog(
                     startDate = startDate,
@@ -530,18 +532,22 @@ class LunaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Legacy journal entry
+    // Legacy journal entry (encrypted at rest; fails closed if Keystore encryption fails)
     fun addJournalEntry(title: String, body: String, moodTag: String?, cyclePhase: String?) {
+        val trimmedBody = body.trim()
+        if (trimmedBody.isBlank()) return
         viewModelScope.launch {
+            val encryptedBody = SecurityUtils.encryptJournalBody(trimmedBody) ?: return@launch
             repository.insertJournalEntry(
                 JournalEntry(
                     date = CycleUtils.getTodayString(),
-                    title = title,
-                    body = body,
+                    title = title.trim().ifBlank { "Reflections" },
+                    body = encryptedBody,
                     moodTag = moodTag,
                     cyclePhase = cyclePhase
                 )
             )
+            logAudit("USER", "insert", "journal_entries", null)
         }
     }
 
