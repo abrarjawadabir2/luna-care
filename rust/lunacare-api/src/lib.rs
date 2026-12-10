@@ -10,6 +10,7 @@
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod health_crypto;
 pub mod inspector_client;
 pub mod rate_limit;
 pub mod routes;

@@ -1,4 +1,5 @@
 use crate::security::{normalize_username, safe_timing_compare, sanitize_audit_metadata};
+use crate::health_crypto::HealthCipher;
 use chrono::{DateTime, Duration as ChronoDuration, NaiveDate, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -9,6 +10,8 @@ use uuid::Uuid;
 
 #[derive(Debug, Error)]
 pub enum StoreError {
+    #[error("Private data encryption unavailable or invalid")]
+    Encryption,
     #[error("EMAIL_ALREADY_EXISTS")]
     EmailAlreadyExists,
     #[error("PROFILE_NOT_FOUND")]
@@ -196,11 +199,26 @@ fn fmt_ts(dt: DateTime<Utc>) -> String {
 #[derive(Clone)]
 pub struct PgStore {
     pool: PgPool,
+    health_cipher: Option<HealthCipher>,
 }
 
 impl PgStore {
     pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+        Self { pool, health_cipher: None }
+    }
+
+    pub fn with_health_cipher(pool: PgPool, cipher: HealthCipher) -> Self {
+        Self { pool, health_cipher: Some(cipher) }
+    }
+
+    fn seal_note(&self, user: Uuid, record: Uuid, field: &str, note: Option<&str>) -> Result<Option<String>, StoreError> {
+        note.map(|value| self.health_cipher.as_ref().ok_or(StoreError::Encryption)?
+            .seal(user, record, field, value).map_err(|_| StoreError::Encryption)).transpose()
+    }
+
+    fn open_note(&self, user: Uuid, record: Uuid, field: &str, note: Option<String>) -> Result<Option<String>, StoreError> {
+        note.map(|value| self.health_cipher.as_ref().ok_or(StoreError::Encryption)?
+            .open(user, record, field, &value).map_err(|_| StoreError::Encryption)).transpose()
     }
 
     pub fn pool(&self) -> &PgPool {
@@ -764,6 +782,7 @@ impl PgStore {
     ) -> Result<PeriodLogRecord, StoreError> {
         let id = Uuid::new_v4();
         let now = Utc::now();
+        let sealed_note = self.seal_note(user_id, id, "period_notes", notes_encrypted)?;
         let mut tx = self.begin_user_tx(user_id).await?;
         let row = sqlx::query(
             r#"
@@ -778,13 +797,15 @@ impl PgStore {
         .bind(end_date)
         .bind(flow_level)
         .bind(symptoms)
-        .bind(notes_encrypted)
+        .bind(sealed_note.as_deref())
         .bind(now)
         .fetch_one(&mut *tx)
         .await?;
         tx.commit().await?;
 
-        Ok(map_period_row(&row))
+        let mut record = map_period_row(&row);
+        record.notes_encrypted = self.open_note(user_id, id, "period_notes", record.notes_encrypted)?;
+        Ok(record)
     }
 
     pub async fn get_period_logs_by_user(
@@ -804,7 +825,11 @@ impl PgStore {
         .fetch_all(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(rows.iter().map(map_period_row).collect())
+        rows.iter().map(|row| {
+            let mut record = map_period_row(row);
+            record.notes_encrypted = self.open_note(user_id, record.id, "period_notes", record.notes_encrypted)?;
+            Ok(record)
+        }).collect()
     }
 
     pub async fn get_period_log_owner(&self, id: Uuid) -> Result<Option<Uuid>, StoreError> {
@@ -849,6 +874,7 @@ impl PgStore {
     ) -> Result<BehaviourLogRecord, StoreError> {
         let id = Uuid::new_v4();
         let now = Utc::now();
+        let sealed_note = self.seal_note(user_id, id, "behaviour_notes", notes_encrypted)?;
         let mut tx = self.begin_user_tx(user_id).await?;
         let row = sqlx::query(
             r#"
@@ -877,7 +903,7 @@ impl PgStore {
         .bind(hydration_level)
         .bind(flow_level)
         .bind(symptoms)
-        .bind(notes_encrypted)
+        .bind(sealed_note.as_deref())
         .bind(crisis_flag)
         .bind(flags)
         .bind(now)
@@ -885,7 +911,9 @@ impl PgStore {
         .await?;
         tx.commit().await?;
 
-        Ok(map_behaviour_row(&row))
+        let mut record = map_behaviour_row(&row);
+        record.notes_encrypted = self.open_note(user_id, id, "behaviour_notes", record.notes_encrypted)?;
+        Ok(record)
     }
 
     pub async fn get_behaviour_logs_by_user(
@@ -907,7 +935,11 @@ impl PgStore {
         .fetch_all(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(rows.iter().map(map_behaviour_row).collect())
+        rows.iter().map(|row| {
+            let mut record = map_behaviour_row(row);
+            record.notes_encrypted = self.open_note(user_id, record.id, "behaviour_notes", record.notes_encrypted)?;
+            Ok(record)
+        }).collect()
     }
 
     pub async fn get_behaviour_log_owner(&self, id: Uuid) -> Result<Option<Uuid>, StoreError> {
@@ -949,6 +981,7 @@ impl PgStore {
     ) -> Result<MedicalJournalRecord, StoreError> {
         let id = Uuid::new_v4();
         let now = Utc::now();
+        let sealed_note = self.seal_note(user_id, id, "journal_notes", notes_encrypted)?;
         let mut tx = self.begin_user_tx(user_id).await?;
         let row = sqlx::query(
             r#"
@@ -976,13 +1009,15 @@ impl PgStore {
         .bind(medicines_taken)
         .bind(doctor_visit)
         .bind(next_appointment)
-        .bind(notes_encrypted)
+        .bind(sealed_note.as_deref())
         .bind(now)
         .fetch_one(&mut *tx)
         .await?;
         tx.commit().await?;
 
-        Ok(map_journal_row(&row))
+        let mut record = map_journal_row(&row);
+        record.notes_encrypted = self.open_note(user_id, id, "journal_notes", record.notes_encrypted)?;
+        Ok(record)
     }
 
     pub async fn get_medical_journals_by_user(
@@ -1004,7 +1039,11 @@ impl PgStore {
         .fetch_all(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(rows.iter().map(map_journal_row).collect())
+        rows.iter().map(|row| {
+            let mut record = map_journal_row(row);
+            record.notes_encrypted = self.open_note(user_id, record.id, "journal_notes", record.notes_encrypted)?;
+            Ok(record)
+        }).collect()
     }
 
     pub async fn get_medical_journal_owner(&self, id: Uuid) -> Result<Option<Uuid>, StoreError> {

@@ -9,11 +9,14 @@ pub enum ConfigError {
     InsecureProductionSecrets,
     #[error("Persistent database adapter is required before production startup.")]
     MissingProductionDatabase,
+    #[error("Health encryption key is required before production startup.")]
+    MissingHealthEncryptionKey,
     #[error("Persistent database adapter and production storage readiness must be verified before production startup.")]
     UnverifiedProductionReadiness,
 }
 
-#[derive(Debug, Clone)]
+// Never derive Debug: this structure contains authentication and encryption keys.
+#[derive(Clone)]
 pub struct EnvConfig {
     pub port: u16,
     pub host: String,
@@ -22,11 +25,23 @@ pub struct EnvConfig {
     pub server_secret: String,
     pub internal_service_key: String,
     pub database_url: Option<String>,
+    pub health_encryption_key: Option<String>,
     pub cors_origin: String,
     pub rust_inspector_path: String,
     pub ai_free_tier_limit: i32,
     pub ai_premium_tier_limit: i32,
     pub production_storage_verified: bool,
+}
+
+impl std::fmt::Debug for EnvConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EnvConfig")
+            .field("env_mode", &self.env_mode)
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("secrets", &"[REDACTED]")
+            .finish()
+    }
 }
 
 impl EnvConfig {
@@ -83,6 +98,7 @@ impl EnvConfig {
         }
 
         let database_url = get("DATABASE_URL").filter(|v| !v.trim().is_empty());
+        let health_encryption_key = get("HEALTH_ENCRYPTION_KEY").filter(|v| !v.trim().is_empty());
         let cors_origin = get("CORS_ORIGIN").unwrap_or_else(|| "http://localhost:3000".to_string());
         let rust_inspector_path = get("RUST_INSPECTOR_PATH")
             .unwrap_or_else(|| "./backend-rust/target/debug/file-inspector".to_string());
@@ -105,6 +121,7 @@ impl EnvConfig {
             server_secret,
             internal_service_key,
             database_url,
+            health_encryption_key,
             cors_origin,
             rust_inspector_path,
             ai_free_tier_limit,
@@ -132,6 +149,9 @@ impl EnvConfig {
             }
             if self.database_url.is_none() {
                 return Err(ConfigError::MissingProductionDatabase);
+            }
+            if self.health_encryption_key.is_none() {
+                return Err(ConfigError::MissingHealthEncryptionKey);
             }
             if !self.production_storage_verified {
                 return Err(ConfigError::UnverifiedProductionReadiness);

@@ -1,4 +1,5 @@
 use axum::body::Body;
+use base64::Engine as _;
 use http::{Method, Request, StatusCode};
 use lunacare_api::{
     config::{ConfigError, EnvConfig},
@@ -52,6 +53,9 @@ fn production_startup_guard_blocks_insecure_or_unverified_startup() {
         "DATABASE_URL",
         "postgres://user:pass@127.0.0.1:5432/lunacare".to_string(),
     );
+    let res3 = EnvConfig::from_lookup(|k| env_map.get(k).cloned());
+    assert_eq!(res3.unwrap_err(), ConfigError::MissingHealthEncryptionKey);
+    env_map.insert("HEALTH_ENCRYPTION_KEY", base64::engine::general_purpose::STANDARD.encode([7u8; 32]));
     let res3 = EnvConfig::from_lookup(|k| env_map.get(k).cloned());
     assert_eq!(
         res3.unwrap_err(),
