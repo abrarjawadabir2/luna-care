@@ -1,7 +1,9 @@
 import fastify, { type FastifyInstance } from 'fastify';
 import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
 import { getEnv } from './config/index.js';
+import { purposeSeparatedHash } from './security/index.js';
 import { requestIdMiddleware, errorHandler } from './api/middleware/index.js';
 import { apiV1Routes } from './api/routes/index.js';
 
@@ -77,14 +79,30 @@ export async function buildApp(): Promise<FastifyInstance> {
   // 5. Safe Error Handler
   app.setErrorHandler(errorHandler);
 
-  // 5. Health Check endpoints
-  app.get('/healthz', async (_req, reply) => {
+  // Limit all API traffic before body parsing/auth, without replacing the
+  // stricter route-specific policies on auth, uploads and other sensitive routes.
+  // Use the direct peer (trustProxy is off). This process-local limit is
+  // only a backstop, not a substitute for rate limiting at the proxy edge.
+  await app.register(rateLimit, {
+    global: true,
+    hook: 'onRequest',
+    max: 120,
+    timeWindow: 60_000,
+    keyGenerator: (request) => purposeSeparatedHash('ip_rate_limit', request.ip),
+    errorResponseBuilder: (_request, context) => Object.assign(
+      new Error(`Too many requests. Please try again in ${context.after}.`),
+      { statusCode: context.statusCode, code: 'RATE_LIMIT_EXCEEDED' }
+    )
+  });
+
+  // 6. Health probe (not subject to the API quota)
+  app.get('/healthz', { config: { rateLimit: false } }, async (_req, reply) => {
     return reply.status(200).send({
       status: 'ok'
     });
   });
 
-  // 6. Register API v1 Routes
+  // 7. Register API v1 Routes
   await app.register(apiV1Routes, { prefix: '/api/v1' });
 
   return app;

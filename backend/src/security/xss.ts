@@ -1,3 +1,5 @@
+import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
+
 /**
  * LunaCare Defensive XSS Mitigation & Safe URL Validation Utilities
  * 
@@ -94,32 +96,31 @@ export function isSafeUrl(url: string, options: { allowHttpInDev?: boolean } = {
   return /^[a-zA-Z0-9_./-]+$/.test(trimmed);
 }
 
+// Do not carry through text from active, embedded or non-display content.
+const OMIT_BIO_ELEMENTS = new Set([
+  'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math',
+  'link', 'form', 'template', 'noscript'
+]);
+
 /**
- * Sanitizes user-profile bio text by removing script tags, event handlers, and dangerous HTML.
- * Preserves normal text, paragraphs, punctuation, and emojis.
+ * Returns display text, not trusted HTML. Use a text node when rendering a bio
+ * and apply contextual escaping if it ever enters a different output context.
  */
 export function sanitizeUserBio(bio: string): string {
   if (typeof bio !== 'string') return '';
-  let sanitized = bio;
 
-  // Strip script, iframe, object, embed, svg, link, form, style tags and contents
-  sanitized = sanitized.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-  sanitized = sanitized.replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '');
-  sanitized = sanitized.replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '');
-  sanitized = sanitized.replace(/<embed\b[^>]*>/gi, '');
-  sanitized = sanitized.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
-  sanitized = sanitized.replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, '');
-  sanitized = sanitized.replace(/<link\b[^>]*>/gi, '');
-  sanitized = sanitized.replace(/<form\b[^<]*(?:(?!<\/form>)<[^<]*)*<\/form>/gi, '');
+  const parts: string[] = [];
+  function appendText(node: DefaultTreeAdapterTypes.ChildNode): void {
+    if ('value' in node) {
+      // Decoded entities or adjacent text nodes must not create a new tag.
+      parts.push(node.value.replaceAll('<', '&lt;'));
+    } else if ('tagName' in node && !OMIT_BIO_ELEMENTS.has(node.tagName)) {
+      for (const child of node.childNodes) appendText(child);
+    }
+  }
 
-  // Strip inline event handlers (e.g., onload=, onerror=, onclick=)
-  sanitized = sanitized.replace(/\bon\w+\s*=\s*(['"]).*?\1/gi, '');
-  sanitized = sanitized.replace(/\bon\w+\s*=\s*[^\s>]+/gi, '');
-
-  // Strip remaining HTML tags
-  sanitized = sanitized.replace(/<[^>]+>/g, '');
-
-  return sanitized.trim();
+  for (const node of parseFragment(bio).childNodes) appendText(node);
+  return parts.join('').trim();
 }
 
 /**

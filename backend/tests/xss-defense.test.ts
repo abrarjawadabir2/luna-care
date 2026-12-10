@@ -150,6 +150,32 @@ describe('LunaCare Defensive XSS & Browser Security Suite', () => {
     assert.ok(sanitized.includes('and yoga!'));
   });
 
+  test('profile bio stores display text and preserves ordinary punctuation and Unicode', async () => {
+    const user = await AuthService.register({
+      email: 'bio_text@example.com',
+      password: 'Password123!',
+      displayName: 'Bio Text'
+    });
+    const headers = { authorization: `Bearer ${user.token}` };
+    const bio = 'বাংলা 🌙 • R&D\n<strong>wellness</strong>';
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/profile',
+      headers,
+      payload: { bio }
+    });
+    assert.equal(updated.statusCode, 200);
+    const loaded = await app.inject({ method: 'GET', url: '/api/v1/profile', headers });
+    assert.equal(loaded.statusCode, 200);
+    assert.equal(loaded.json().bio, 'বাংলা 🌙 • R&D\nwellness');
+  });
+
+  test('encoded angle brackets remain harmless display text after parsing', () => {
+    const raw = '&lt;section&gt; &amp; wellness';
+    assert.equal(sanitizeUserBio(raw), '&lt;section> & wellness');
+    assert.equal(sanitizeUserBio(sanitizeUserBio(raw)), sanitizeUserBio(raw));
+  });
+
   // TEST 7: AI Output Sanitization
   test('7. sanitizeAiOutput flags and escapes untrusted HTML from AI models', () => {
     const normalOutput = 'Menstrual cups are reusable medical-grade silicone devices. Clean with boiling water.';
