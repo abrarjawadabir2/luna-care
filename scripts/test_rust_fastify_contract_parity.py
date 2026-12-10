@@ -149,7 +149,7 @@ class FastifyVsRustMigrationStagesTest(unittest.TestCase):
             [
                 str(tsx_bin),
                 "-e",
-                "(async () => { const { buildApp } = await import('./src/app.js'); const app = await buildApp(); await app.listen({ port: Number(process.env.PORT), host: '127.0.0.1' }); })().catch((e) => { console.error(e); process.exit(1); });",
+                "(async () => { const mod = await import('./src/app.js'); const buildApp = mod.buildApp ?? mod.default?.buildApp; if (typeof buildApp !== 'function') { throw new TypeError('buildApp export not found: ' + Object.keys(mod).join(',')); } const app = await buildApp(); await app.listen({ port: Number(process.env.PORT), host: '127.0.0.1' }); })().catch((e) => { console.error(e); process.exit(1); });",
             ],
             cwd=str(ROOT / "backend"),
             env=fastify_env,
