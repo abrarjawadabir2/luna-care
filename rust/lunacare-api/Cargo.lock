@@ -977,6 +977,7 @@ dependencies = [
  "lunacare-core",
  "rand 0.8.8",
  "reqwest",
+ "ring",
  "serde",
  "serde_json",
  "sha2",

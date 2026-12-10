@@ -1,8 +1,10 @@
 use axum::body::Body;
+use base64::Engine as _;
 use http::{Method, Request, StatusCode};
 use lunacare_api::{
     config::{ConfigError, EnvConfig},
     db::{NewAuditEvent, PgStore},
+    health_crypto::HealthCipher,
     routes::{build_router, AppState},
     security::{
         extract_trusted_client_ip, is_prohibited_audit_key, is_safe_url, is_safe_url_for_env,
@@ -53,6 +55,9 @@ fn production_startup_guard_blocks_insecure_or_unverified_startup() {
         "postgres://user:pass@127.0.0.1:5432/lunacare".to_string(),
     );
     let res3 = EnvConfig::from_lookup(|k| env_map.get(k).cloned());
+    assert_eq!(res3.unwrap_err(), ConfigError::MissingHealthEncryptionKey);
+    env_map.insert("HEALTH_ENCRYPTION_KEY", base64::engine::general_purpose::STANDARD.encode([7u8; 32]));
+    let res3 = EnvConfig::from_lookup(|k| env_map.get(k).cloned());
     assert_eq!(
         res3.unwrap_err(),
         ConfigError::UnverifiedProductionReadiness
@@ -60,7 +65,10 @@ fn production_startup_guard_blocks_insecure_or_unverified_startup() {
 
     // 5. Explicitly verified production config succeeds
     env_map.insert("PRODUCTION_STORAGE_VERIFIED", "true".to_string());
-    assert!(EnvConfig::from_lookup(|k| env_map.get(k).cloned()).is_ok());
+    let config = EnvConfig::from_lookup(|k| env_map.get(k).cloned()).unwrap();
+    let debug = format!("{config:?}");
+    assert!(!debug.contains(&config.jwt_secret));
+    assert!(!debug.contains(config.health_encryption_key.as_ref().unwrap()));
 }
 
 #[test]
@@ -243,7 +251,11 @@ async fn postgres_storage_isolation_reservations_audit_immutability_and_cascade_
         .connect(&app_db_url)
         .await
         .expect("connect as NOBYPASSRLS role");
-    let store = PgStore::new(app_pool.clone());
+    let store = PgStore::with_health_cipher(
+        app_pool.clone(),
+        HealthCipher::from_base64(&base64::engine::general_purpose::STANDARD.encode([7u8; 32]))
+            .unwrap(),
+    );
 
     let (_, logs) = store.get_audit_logs(None, "ADMIN").await.unwrap();
     assert_eq!(logs[0].metadata, json!({ "ok": true }));

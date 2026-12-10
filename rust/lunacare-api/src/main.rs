@@ -3,6 +3,7 @@
 use lunacare_api::{
     config::EnvConfig,
     db::PgStore,
+    health_crypto::HealthCipher,
     routes::{build_router, AppState},
 };
 use sqlx::postgres::PgPoolOptions;
@@ -21,7 +22,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .connect(&database_url)
         .await?;
 
-    let store = PgStore::new(pool);
+    let encoded_key = config.health_encryption_key.as_deref()
+        .ok_or("HEALTH_ENCRYPTION_KEY must be configured for PostgreSQL health records")?;
+    let cipher = HealthCipher::from_base64(encoded_key)?;
+    let store = PgStore::with_health_cipher(pool, cipher);
 
     if std::env::var("AUTO_APPLY_MIGRATIONS").ok().as_deref() == Some("true") {
         let mig_dir =
