@@ -64,7 +64,10 @@ fn production_startup_guard_blocks_insecure_or_unverified_startup() {
 
     // 5. Explicitly verified production config succeeds
     env_map.insert("PRODUCTION_STORAGE_VERIFIED", "true".to_string());
-    assert!(EnvConfig::from_lookup(|k| env_map.get(k).cloned()).is_ok());
+    let config = EnvConfig::from_lookup(|k| env_map.get(k).cloned()).unwrap();
+    let debug = format!("{config:?}");
+    assert!(!debug.contains(&config.jwt_secret));
+    assert!(!debug.contains(config.health_encryption_key.as_ref().unwrap()));
 }
 
 #[test]
