@@ -1,58 +1,33 @@
 # LunaCare
 
-An open-source menstrual wellness project with an Android application, a supporting backend, and a standalone public information page.
+LunaCare is an open-source menstrual wellness project. It contains a native Android app for personal tracking, a development API, a Rust file inspector, and a public information page. The software is under active development and is **not ready for general use with health records**.
 
-[Source](https://github.com/abrarjawadabir2/luna-care) · [Releases](https://github.com/abrarjawadabir2/luna-care/releases) · [Security policy](SECURITY.md) · [License](LICENSE)
+[Security policy](SECURITY.md) · [License](LICENSE) · [Releases](https://github.com/abrarjawadabir2/luna-care/releases)
 
-## Project status
+## What is in this repository
 
-**In development. Not yet approved for general public health-data use.** The Android app uses local Room storage. The Node backend currently uses an **in-memory database**, so its authentication, usernames, journal and health-record APIs are **not production-persistent**. Production startup is deliberately blocked until a persistent, reviewed PostgreSQL adapter and deployment controls are implemented. Database migration files alone do not make that adapter functional.
-
-The repository's earlier GitHub release contains APKs. Those assets have not been newly verified by this update as safely signed, functional production releases. Do not rely on a debug APK to protect sensitive information.
-
-There is **no native Windows or macOS LunaCare desktop application yet**. The HTML file in `web/index.html` is a public information page, not a replacement for the Android app.
-
-## Current components
-
-| Component | Location | Purpose |
+| Path | Component | Current status |
 | --- | --- | --- |
-| Android application | `app/` | Kotlin, Jetpack Compose and on-device Room tracking |
-| Node backend | `backend/` | Fastify API and supporting services; development/test storage only |
-| Rust worker | `backend-rust/` | Internal file-inspection component |
-| Database migration drafts | `database/migrations/` | PostgreSQL schema and RLS SQL; deployment not verified |
-| Public HTML site | `web/index.html` | Static landing page, no login or health-data collection |
-| CI | `.github/workflows/` | Builds, lint, tests, dependency checks and security analysis |
+| `app/` | Kotlin and Jetpack Compose Android app with local Room storage | Development build; test on an emulator or device |
+| `backend/` | TypeScript and Fastify API | Uses process memory; refuses production startup |
+| `backend-rust/` | Rust file inspection worker | Separate from the HTTP API |
+| `database/migrations/` | PostgreSQL schema drafts | A schema is not a deployed storage adapter |
+| `web/` | Static public information page | Does not collect health records |
+| `infra/` | AWS and Cloudflare infrastructure templates | Incomplete; review before any deployment |
 
-## Getting started
+Open pull requests may contain further Rust, Android, or infrastructure work. This README describes the default branch; check the branch before assuming a proposed feature is present.
 
-Install [Git](https://git-scm.com/downloads), [Android Studio](https://developer.android.com/studio) and the JDK supported by the Gradle project using their official installers. Android Studio can install required SDK components. No Homebrew installation is required.
+## Run locally
 
-```bash
-git clone https://github.com/abrarjawadabir2/luna-care.git
-cd luna-care
-```
-
-### macOS and Linux
+Clone the repository and open its root in Android Studio. Install the JDK and Android SDK requested by Gradle. To verify the Android app from a terminal:
 
 ```sh
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
+./gradlew testDebugUnitTest lint assembleDebug
 ```
 
-### Windows (PowerShell)
+On Windows, use `gradlew.bat` with the same tasks. Debug builds are for development and must not be distributed as production releases.
 
-```powershell
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat assembleDebug
-```
-
-### Android Studio
-
-Open the repository root in Android Studio, synchronize Gradle, install the requested Android SDK, and run `app` on an emulator or a test device. The debug build uses the standard per-developer Android debug signing key; do not use that key for production releases.
-
-### Backend development
-
-Install a supported [Node.js LTS](https://nodejs.org/) release. Then:
+To run the API locally, install a compatible Node.js version, then:
 
 ```sh
 cd backend
@@ -63,11 +38,9 @@ npm run build
 npm run dev
 ```
 
-Create `backend/.env` from `backend/.env.example` for local testing only. **Never commit secrets.** The backend intentionally refuses `NODE_ENV=production` while storage remains in-memory.
+The default development configuration is for local testing only. Copy `backend/.env.example` to `backend/.env` if you need local overrides, and supply your own values. The API currently stores accounts and health records in memory, so restarting it loses those records. It intentionally rejects `NODE_ENV=production` until persistent storage is implemented and reviewed.
 
-### Rust worker
-
-If working on the internal Rust inspector, install Rust from [rustup.rs](https://rustup.rs/), then run:
+To check the existing Rust inspector:
 
 ```sh
 cd backend-rust
@@ -76,29 +49,23 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test
 ```
 
-### Public HTML page
+Open `web/index.html` to view the public page. It does not connect to the Android app or API.
 
-`web/index.html` is a dependency-free informational webpage. Open it directly in a browser or publish it with a static web host. It is not connected to user profiles, period records or the backend.
+## Keys and private data
 
-## Developer agent tooling (optional)
+Keep `GEMINI_API_KEY`, `JWT_SECRET`, `SERVER_SECRET`, `INTERNAL_SERVICE_KEY`, database credentials, and any provider secrets **on the server only**. Supply them as runtime environment variables or through an approved secret manager. Do not put them in Android `.env` files, `BuildConfig`, resources, web assets, logs, commits, or issue descriptions. Android builds do not require backend API keys.
 
-LunaCare does not bundle ECC into the application. Developers who use Antigravity can review [affaan-m/ECC](https://github.com/affaan-m/ECC) and optionally run `scripts/setup-ecc.sh` on macOS/Linux or `scripts/setup-ecc.ps1` on Windows. Both invoke the pinned `ecc-universal@2.2.3` minimal Antigravity setup. This is **not** part of runtime installation, CI, or app release builds. Review third-party scripts before running them.
+The AWS Terraform configuration creates an empty Secrets Manager container; it does not populate runtime credentials. Infrastructure templates are not a working production deployment. Use synthetic data for development and tests. If a real credential has been committed or embedded in a released artifact, revoke and rotate it; removing it from a new commit does not invalidate existing copies.
 
-## Android release signing
+Release signing requires a private keystore and the CI secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, and `ANDROID_KEY_PASSWORD`. Keep the keystore out of Git. A passing build does not verify production readiness or privacy.
 
-A publishable Android release requires a private keystore, verified release signing, successful checks, privacy review and a production-ready data architecture. Tag-triggered release CI expects the GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD`. The private keystore must contain the alias `upload`. No real credentials or signing files belong in Git.
+Report security concerns using [SECURITY.md](SECURITY.md). Avoid posting exploit details or personal health information in public issues.
 
-Do not treat a generated but unsigned `app-release.apk` as a distributable installer.
+## Before a health-data release
 
-## Security and privacy
+Implement and verify persistent private storage, account and recovery flows, deletion and retention, real-device testing, release signing, monitoring, and a privacy review. The existing GitHub release assets have not been verified by this README as suitable for health-data use.
 
-Health data is sensitive. Use synthetic information when testing. Never put passwords, OTP values, service-role keys or private medical notes in public repositories, analytics, logs or agent prompts. Production services must enforce authentication, authorization, rate limits, private storage, retention and backups; the current backend does **not** meet all release requirements.
-
-Please follow [SECURITY.md](SECURITY.md) when reporting issues. Do not disclose exploitable details in public issues before a fix is available.
-
-## Medical disclaimer
-
-LunaCare is for education and personal wellness tracking. It cannot diagnose, prescribe, provide emergency care, or guarantee pregnancy or contraception outcomes. Seek a qualified clinician for medical concerns.
+LunaCare provides education and personal tracking, not diagnosis, treatment, emergency care, or contraception guarantees. Consult a qualified clinician for medical concerns.
 
 ## License
 

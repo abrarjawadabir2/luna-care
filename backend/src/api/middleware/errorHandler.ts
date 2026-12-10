@@ -58,7 +58,6 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
   logger.error('server.internal_error', {
     requestId,
     errorName: error.name,
-    errorMessage: error.message,
     errorCode: error.code
   });
 

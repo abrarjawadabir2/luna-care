@@ -62,6 +62,11 @@ class TestAwsInfraSecurity(unittest.TestCase):
         for term in forbidden:
             self.assertNotIn(term, outputs_file.lower(), f"Outputs must not contain forbidden term: {term}")
 
+    def test_terraform_does_not_write_application_secrets_to_state(self):
+        secrets_file = (TF_DIR / "secrets.tf").read_text(encoding="utf-8")
+        self.assertNotIn('aws_secretsmanager_secret_version', secrets_file)
+        self.assertNotIn('secret_string', secrets_file)
+
     def test_gitignore_terraform_state(self):
         """Gitignore must exclude terraform state, variables, and plan files."""
         gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")

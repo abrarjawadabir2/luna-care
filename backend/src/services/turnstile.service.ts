@@ -133,10 +133,8 @@ export class TurnstileService {
         hostname: data.hostname,
         action: data.action
       };
-    } catch (err: unknown) {
-      logger.error('turnstile.verification_exception', {
-        error: err instanceof Error ? err.message : 'Unknown error'
-      });
+    } catch {
+      logger.error('turnstile.verification_exception');
       return {
         success: false,
         errorCode: 'VERIFICATION_REQUEST_FAILED',
