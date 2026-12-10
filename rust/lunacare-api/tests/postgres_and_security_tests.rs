@@ -4,6 +4,7 @@ use http::{Method, Request, StatusCode};
 use lunacare_api::{
     config::{ConfigError, EnvConfig},
     db::{NewAuditEvent, PgStore},
+    health_crypto::HealthCipher,
     routes::{build_router, AppState},
     security::{
         extract_trusted_client_ip, is_prohibited_audit_key, is_safe_url, is_safe_url_for_env,
@@ -250,7 +251,11 @@ async fn postgres_storage_isolation_reservations_audit_immutability_and_cascade_
         .connect(&app_db_url)
         .await
         .expect("connect as NOBYPASSRLS role");
-    let store = PgStore::new(app_pool.clone());
+    let store = PgStore::with_health_cipher(
+        app_pool.clone(),
+        HealthCipher::from_base64(&base64::engine::general_purpose::STANDARD.encode([7u8; 32]))
+            .unwrap(),
+    );
 
     let (_, logs) = store.get_audit_logs(None, "ADMIN").await.unwrap();
     assert_eq!(logs[0].metadata, json!({ "ok": true }));
