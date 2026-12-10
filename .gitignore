@@ -99,6 +99,7 @@ test-results/
 # Backend & Rust builds
 backend/dist/
 backend-rust/target/
+rust/*/target/
 coverage/
 
 # Infrastructure as Code (Terraform)
@@ -114,5 +115,11 @@ override.tf.json
 *_override.tf.json
 .terraformrc
 terraform.rc
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
 
 
