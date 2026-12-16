@@ -87,12 +87,12 @@ export class JobRunner {
             details: result || undefined
           };
         } catch (err) {
-          lastError = err instanceof Error ? err : new Error(String(err));
+          lastError = err instanceof Error ? err : new Error('Unknown execution failure');
           logger.warn('automation.job.attempt_failed', {
             jobId,
             jobName: job.name,
             attempt: attempts,
-            error: lastError.message
+            errorType: lastError.name
           });
 
           if (attempts > maxRetries) {
@@ -103,7 +103,7 @@ export class JobRunner {
 
       // Max retries exceeded
       const durationMs = Date.now() - startTime;
-      const safeErrorMessage = lastError ? lastError.message.substring(0, 200) : 'Unknown execution failure';
+      const safeErrorMessage = lastError ? 'Automation job failed' : 'Unknown execution failure';
 
       await AuditService.recordEvent({
         eventType: 'automation.job.failed',

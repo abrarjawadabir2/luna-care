@@ -63,7 +63,7 @@ describe('LunaCare Automation System & Job Runner', () => {
 
     const result = await JobRunner.run(slowJob);
     assert.equal(result.status, 'failed');
-    assert.ok(result.error?.includes('timed out'));
+    assert.equal(result.error, 'Automation job failed');
 
     // Lock must be released even after timeout
     assert.equal(jobLock.isLocked('slow_job'), false);
@@ -85,7 +85,7 @@ describe('LunaCare Automation System & Job Runner', () => {
     assert.equal(result.status, 'failed');
     assert.equal(result.attempts, 3, 'Initial run + 2 retries = 3 attempts');
     assert.equal(callCount, 3);
-    assert.ok(result.error?.includes('Database connection reset'));
+    assert.equal(result.error, 'Automation job failed');
 
     // Lock must be cleanly released after all retries fail
     assert.equal(jobLock.isLocked('failing_job'), false);
@@ -97,6 +97,7 @@ describe('LunaCare Automation System & Job Runner', () => {
 
     assert.ok(startEvent, 'Must audit job start');
     assert.ok(failEvent, 'Must audit job failure');
+    assert.ok(!JSON.stringify(failEvent).includes('Database connection reset'), 'Audit records must not expose exception text');
   });
 
   // TEST 5: Successful job audits status and returns details

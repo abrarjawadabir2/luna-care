@@ -33,14 +33,14 @@ async function startServer() {
           logger.info('server.stopped');
           process.exit(0);
         } catch (err) {
-          logger.error('server.shutdown_error', { error: err instanceof Error ? err.message : 'Unknown' });
+          logger.error('server.shutdown_error', { errorType: err instanceof Error ? err.name : 'Unknown' });
           process.exit(1);
         }
       });
     }
   } catch (err) {
     logger.error('server.startup_failed', {
-      error: err instanceof Error ? err.message : 'Unknown'
+      errorType: err instanceof Error ? err.name : 'Unknown'
     });
     process.exit(1);
   }

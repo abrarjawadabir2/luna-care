@@ -66,7 +66,7 @@ export class Scheduler {
         } catch (err) {
           logger.error('automation.scheduler.error', {
             jobName: name,
-            error: err instanceof Error ? err.message : String(err)
+            errorType: err instanceof Error ? err.name : 'Unknown'
           });
         }
       }, task.intervalMs);
