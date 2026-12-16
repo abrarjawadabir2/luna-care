@@ -227,10 +227,12 @@ class LunaUnitTests {
     }
 
     @Test
-    fun `Invalid date does not crash CycleUtils parseDate`() {
+    fun `Invalid date does not become today in CycleUtils parseDate`() {
         val result = CycleUtils.parseDate("not-a-date")
-        // Should return today without throwing
-        assertNotNull(result)
+        assertNull(result)
+        assertNull(CycleUtils.parseDate("2026-02-30"))
+        assertNull(CycleUtils.parseDate("0000-01-01"))
+        assertNotNull(CycleUtils.parseDate("2028-02-29"))
     }
 
     @Test
