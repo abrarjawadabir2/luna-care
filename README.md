@@ -4,11 +4,20 @@ An open-source menstrual wellness project with an Android application, a support
 
 [Source](https://github.com/abrarjawadabir2/luna-care) · [Releases](https://github.com/abrarjawadabir2/luna-care/releases) · [Security policy](SECURITY.md) · [License](LICENSE)
 
+## Install on Android
+
+**Android 7.0 or newer · Test builds only · Use sample data**
+
+1. Open [Android releases](https://github.com/abrarjawadabir2/luna-care/releases) on your phone. Look for **LunaCare.apk** under **Assets**. If it is missing, wait for a signed build. Skip v1.6.0, which only offers debug and unsigned packages.
+2. Tap **LunaCare.apk**, open the download and choose **Install**. If Android asks, allow installs from that browser temporarily and turn the permission off afterwards. Keep Play Protect enabled.
+3. For updates, open the newer APK and choose **Update**. If Android reports a package conflict, stop. Uninstalling can erase local records. Contact the maintainer with your Android version and the error message, without personal data.
+
+The AAB is for store submission. Source archives are for developers.
+
 ## Project status
 
 **In development. Not yet approved for general public health-data use.** The Android app uses local Room storage. The Node backend currently uses an **in-memory database**, so its authentication, usernames, journal and health-record APIs are **not production-persistent**. Production startup is deliberately blocked until a persistent, reviewed PostgreSQL adapter and deployment controls are implemented. Database migration files alone do not make that adapter functional.
 
-The repository's earlier GitHub release contains APKs. Those assets have not been newly verified by this update as safely signed, functional production releases. Do not rely on a debug APK to protect sensitive information.
 
 There is **no native Windows or macOS LunaCare desktop application yet**. The HTML file in `web/index.html` is a public information page, not a replacement for the Android app.
 
@@ -88,7 +97,7 @@ LunaCare does not bundle ECC into the application. Developers who use Antigravit
 
 A publishable Android release requires a private keystore, verified release signing, successful checks, privacy review and a production-ready data architecture. Tag-triggered release CI expects the GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD`. The private keystore must contain the alias `upload`. No real credentials or signing files belong in Git.
 
-Do not treat a generated but unsigned `app-release.apk` as a distributable installer.
+See the [release checklist](docs/android-release.md) for packaging, verification and update testing.
 
 ## Security and privacy
 

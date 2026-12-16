@@ -3,7 +3,6 @@ plugins {
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.roborazzi)
-  alias(libs.plugins.secrets)
 }
 
 android {
@@ -14,8 +13,8 @@ android {
     applicationId = "com.aistudio.lunacare.fpyqkx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 10700
+    versionName = "1.7.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -55,16 +54,6 @@ android {
       isReturnDefaultValues = true
     }
   }
-}
-
-// Configure Secrets Gradle Plugin to ignore sensitive backend secrets so they are NEVER leaked into BuildConfig
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("GEMINI_API_KEY")
-  ignoreList.add("SUPABASE_SERVICE_ROLE_KEY")
-  ignoreList.add("STORE_PASSWORD")
-  ignoreList.add("KEY_PASSWORD")
 }
 
 // Some unused dependencies are commented out below instead of being removed.
