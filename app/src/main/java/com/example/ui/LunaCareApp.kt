@@ -239,11 +239,10 @@ fun OpeningPage(onGetStarted: () -> Unit, onGuest: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Outlined.FavoriteBorder,
+            Image(
+                painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.luna_logo),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(32.dp).clip(CircleShape)
             )
             Spacer(Modifier.width(10.dp))
             Text("LunaCare", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
@@ -372,6 +371,12 @@ fun OnboardingStepScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.luna_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp).clip(CircleShape)
+                )
+                Spacer(Modifier.width(10.dp))
                 Text(
                     "LunaCare",
                     style = MaterialTheme.typography.titleLarge.copy(
