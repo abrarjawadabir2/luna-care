@@ -1,6 +1,15 @@
 # LunaCare
 
-An open-source menstrual wellness project with an Android application, a supporting backend, and a standalone public information page.
+Luna Care helps women track periods, flow, symptoms and mood on Android. A personal journal gives you space to record what changed and what you want to ask at your next appointment.
+
+## Install and open Luna Care
+
+1. On an Android 7.0 or newer phone, visit [Releases](https://github.com/abrarjawadabir2/luna-care/releases). Expand **Assets**.
+2. Look for **LunaCare.apk** in a signed release. If only debug or unsigned packages appear, wait. Version 1.6.0 has no signed release APK. The AAB and source ZIP are not phone installers.
+3. Open the downloaded APK from Downloads, tap **Install**, then **Open**. Later, find Luna Care in the app drawer. If Android blocks installation, keep protections enabled and check the release notes.
+4. Try a sample entry first. Until the data safeguards below are verified, avoid entering sensitive records.
+
+For installation help, [open an issue](https://github.com/abrarjawadabir2/luna-care/issues) with the Android version and app version. Leave out personal details and health screenshots.
 
 [Source](https://github.com/abrarjawadabir2/luna-care) · [Releases](https://github.com/abrarjawadabir2/luna-care/releases) · [Security policy](SECURITY.md) · [License](LICENSE)
 
