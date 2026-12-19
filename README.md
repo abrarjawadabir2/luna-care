@@ -1,6 +1,18 @@
-# LunaCare
+<p align="center">
+  <img src="app/src/main/res/drawable-nodpi/luna_logo.webp" width="112" alt="Luna Care crescent and lotus logo">
+</p>
+
+<h1 align="center">Luna Care</h1>
 
 Luna Care helps women track periods, flow, symptoms and mood on Android. A personal journal gives you space to record what changed and what you want to ask at your next appointment.
+
+## Android interface
+
+These [Figma previews](https://www.figma.com/design/YwPEtCnbc2tjOTblYrwVj4) use sample entries. The current Android build may look different.
+
+| Today | Daily check-in |
+| :---: | :---: |
+| <img src="docs/images/today.png" width="280" alt="Today dashboard showing cycle day 12 and shortcuts to add flow, symptoms and mood"> | <img src="docs/images/check-in.png" width="280" alt="Daily check-in with light flow, fatigue and tense mood selected, plus an optional journal field"> |
 
 ## Install and open Luna Care
 
