@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF9F8">
-  <meta name="description" content="LunaCare is an open-source Android menstrual wellness project for cycle records, personal reflection, and reproductive health education.">
+  <meta name="description" content="Luna Care is a women’s health app for Android. Track periods, flow, symptoms and mood, keep a health journal and explore menstrual health.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="LunaCare — A little more room to understand yourself">
   <meta property="og:description" content="Cycle records, wellbeing reflections, and clear menstrual health information, on your terms.">
@@ -166,6 +166,14 @@
       html { scroll-behavior: auto; }
       .button { transition: none; }
     }
+    @media (min-width: 900px) {
+      #approach .container { width: min(1280px, 92%); }
+      #approach .section-header { max-width: none; display: grid; grid-template-columns: 1fr 1.3fr; gap: 4vw; align-items: center; }
+      #approach h2 { margin: 0; }
+      #approach article { padding: 28px; background: var(--blush); border-radius: 20px; }
+      #approach article:nth-child(2) { background: #eee9f7; }
+      #approach article:nth-child(3) { background: #e0efe9; }
+    }
   </style>
 </head>
 <body>
@@ -180,7 +188,7 @@
         LunaCare
       </a>
       <div class="header-links">
-        <a href="#approach">What it does</a>
+        <a href="#approach">About</a>
         <a href="#privacy">Privacy</a>
         <a href="#download">Get the app</a>
         <a href="https://github.com/abrarjawadabir2/luna-care">GitHub</a>
@@ -193,7 +201,7 @@
       <div class="container hero-grid">
         <div>
           <h1 id="hero-title">Your cycle is personal. <em>Your space should be too.</em></h1>
-          <p class="lead">A place to make sense of changes, remember how you felt, and find menstrual health information without the noise.</p>
+          <p class="lead">Record your period, flow, symptoms and mood. Look back at your journal when you want to remember how you felt last month.</p>
           <div class="actions">
             <a class="button primary" href="#download">Explore the Android app <span aria-hidden="true">→</span></a>
             <a class="button secondary" href="#approach">See what LunaCare offers</a>
@@ -235,8 +243,8 @@
     <section class="section feature-section" id="approach" aria-labelledby="approach-title">
       <div class="container">
         <div class="section-header">
-          <h2 id="approach-title">Useful tools. No pressure to be perfect.</h2>
-          <p>LunaCare brings together a few everyday tasks so you can learn about your patterns at your own pace.</p>
+          <h2 id="approach-title">About Luna Care</h2>
+          <p>Luna Care helps women track periods, symptoms and mood on Android. Compare this month with past cycles or keep a note of questions for your next appointment.</p>
         </div>
         <div class="feature-list">
           <article class="feature">
@@ -273,11 +281,11 @@
     <section class="section" id="download" aria-labelledby="download-title">
       <div class="container release-grid">
         <div>
-          <h2 id="download-title">Follow its progress. Try it thoughtfully.</h2>
-          <p>Browse the source and the Android builds while work continues on the production release.</p>
+          <h2 id="download-title">Open Luna Care on Android</h2>
+          <p>On Android 7 or later, open Releases and expand Assets. Choose LunaCare.apk only when the release notes identify it as signed. Tap the download, then Install and Open.</p>
         </div>
         <div class="release-detail">
-          <p>Android development builds may be available on GitHub. They aren't a verified consumer release. Windows and macOS desktop versions have not been released.</p>
+          <p>If you see only debug or unsigned builds, wait for a signed release. The AAB and source archives are for developers. Keep Android security protections enabled.</p>
           <a class="button primary" href="https://github.com/abrarjawadabir2/luna-care/releases">View GitHub releases <span aria-hidden="true">→</span></a>
         </div>
       </div>
