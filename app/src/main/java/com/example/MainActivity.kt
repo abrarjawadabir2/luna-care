@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
             val isDarkTheme = profileState?.isDarkMode ?: false
 
             LunaCareTheme(darkTheme = isDarkTheme) {
-                LunaCareApp(viewModel = viewModel)
+                LunaCareApp(viewModel = viewModel, showSplash = true)
             }
         }
     }

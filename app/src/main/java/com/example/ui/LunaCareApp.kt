@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.outlined.Help
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -39,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.*
+import com.example.ui.components.*
+import com.example.ui.screens.*
 import com.example.ui.theme.*
 import com.example.viewmodel.LunaViewModel
 
@@ -77,13 +80,17 @@ enum class EducationTab(val title: String, val icon: ImageVector) {
 // ==========================================
 
 @Composable
-fun LunaCareApp(viewModel: LunaViewModel) {
+fun LunaCareApp(viewModel: LunaViewModel, showSplash: Boolean = false) {
     val profileState by viewModel.profile.collectAsState()
     val isPinAuthenticated by viewModel.isPinAuthenticated.collectAsState()
     val isGuest by viewModel.isGuestUser.collectAsState()
+    var splashVisible by rememberSaveable { mutableStateOf(showSplash) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
+            splashVisible -> {
+                LunaSplashScreen(onFinished = { splashVisible = false })
+            }
             profileState == null && !isGuest -> {
                 // First launch: show opening/onboarding
                 OnboardingRootScreen(viewModel = viewModel)
@@ -1002,7 +1009,7 @@ fun MainAppLayout(profile: Profile, viewModel: LunaViewModel) {
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("LunaCare", style = MaterialTheme.typography.titleMedium)
+                                Text("Luna Care", style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     "Your wellness space",
                                     style = MaterialTheme.typography.bodySmall,
@@ -1092,6 +1099,10 @@ fun MainAppLayout(profile: Profile, viewModel: LunaViewModel) {
                     "permission_center" -> PermissionCenterScreen(profile = profile, viewModel = viewModel, onBack = { activeDeepScreen = null })
                     "profile_edit" -> ProfileEditScreen(profile = profile, viewModel = viewModel, onBack = { activeDeepScreen = null })
                     "bookmarks" -> BookmarksScreen(viewModel = viewModel, onBack = { activeDeepScreen = null })
+                    "health_statistics" -> HealthStatisticsScreen(profile = profile, viewModel = viewModel, onBack = { activeDeepScreen = null })
+                    "about" -> AboutLunaCareScreen(onBack = { activeDeepScreen = null })
+                    "help_support" -> HelpSupportScreen(onBack = { activeDeepScreen = null })
+                    "app_updates" -> AppUpdatesScreen(onBack = { activeDeepScreen = null })
                     "care" -> CareTab(profile = profile, viewModel = viewModel)
                     else -> {
                         // Tab routing
@@ -1174,6 +1185,7 @@ fun SidePanel(profile: Profile, viewModel: LunaViewModel, onNavigateTo: (String)
 
             val menuItems = listOf(
                 Triple(Icons.Default.Person, "Edit Profile", "profile_edit"),
+                Triple(Icons.Default.BarChart, "Health Statistics", "health_statistics"),
                 Triple(Icons.Default.Security, "Permission Center", "permission_center"),
                 Triple(Icons.Default.PrivacyTip, "Privacy Settings", "settings"),
                 Triple(Icons.Default.Notifications, "Notification Panel", "notifications"),
@@ -1184,7 +1196,10 @@ fun SidePanel(profile: Profile, viewModel: LunaViewModel, onNavigateTo: (String)
                 Triple(Icons.Default.LocalHospital, "Health Awareness", "health_awareness"),
                 Triple(Icons.Default.LocalPharmacy, "Care & Products", "care"),
                 Triple(Icons.Default.Psychology, "AI Assistant", "ai_assistant"),
-                Triple(Icons.Default.Palette, "Theme / Dark Mode", "settings")
+                Triple(Icons.Default.Palette, "Theme / Dark Mode", "settings"),
+                Triple(Icons.Default.Info, "About Luna Care", "about"),
+                Triple(Icons.AutoMirrored.Outlined.Help, "Help & Support", "help_support"),
+                Triple(Icons.Default.SystemUpdate, "Application Updates", "app_updates")
             )
             menuItems.forEach { (icon, label, route) ->
                 NavigationDrawerItem(
@@ -1197,7 +1212,7 @@ fun SidePanel(profile: Profile, viewModel: LunaViewModel, onNavigateTo: (String)
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             NavigationDrawerItem(
-                icon = { Icon(Icons.Default.Logout, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp)) },
+                icon = { Icon(Icons.AutoMirrored.Filled.Logout, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp)) },
                 label = { Text("Logout", color = MaterialTheme.colorScheme.error) },
                 selected = false,
                 onClick = { viewModel.logout() }
@@ -1205,7 +1220,7 @@ fun SidePanel(profile: Profile, viewModel: LunaViewModel, onNavigateTo: (String)
 
             // Version
             Spacer(modifier = Modifier.height(16.dp))
-            Text("LunaCare", style = MaterialTheme.typography.bodySmall,
+            Text("Luna Care", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
                 modifier = Modifier.align(Alignment.CenterHorizontally))
         }
@@ -1327,11 +1342,40 @@ fun DashboardTab(
 
         // Actions are shown only when their destinations are available.
         if (profile.userMode == UserMode.SELF_TRACKING.name) {
+            // Figma "01 Today" 7-day calendar strip
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DashboardQuickCard("Log period", Icons.Default.WaterDrop, MutedRosePrimary, Modifier.weight(1f)) { onQuickNavigate(SelfTrackingTab.Cycle) }
-                    DashboardQuickCard("Check in", Icons.Default.Mood, LavenderSecondary, Modifier.weight(1f)) { onQuickNavigate(SelfTrackingTab.Mood) }
-                    DashboardQuickCard("Journal", Icons.Default.Create, WarmCoralTertiary, Modifier.weight(1f)) { onQuickNavigate(SelfTrackingTab.Journal) }
+                LunaWeekStrip()
+            }
+
+            // Figma "Your entries" quick-add rows + primary Log today pill CTA
+            item {
+                val todayBehaviour = behaviourLogs.firstOrNull { it.logDate == todayStr }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Your entries",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    LunaEntryActionRow(
+                        label = "Flow",
+                        valueSummary = lastLog?.takeIf { it.startDate == todayStr }?.flowLevel,
+                        onClick = { onQuickNavigate(SelfTrackingTab.Cycle) }
+                    )
+                    LunaEntryActionRow(
+                        label = "Symptoms",
+                        valueSummary = todayBehaviour?.symptoms?.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                        onClick = { onQuickNavigate(SelfTrackingTab.Mood) }
+                    )
+                    LunaEntryActionRow(
+                        label = "Mood",
+                        valueSummary = todayBehaviour?.mood,
+                        onClick = { onQuickNavigate(SelfTrackingTab.Mood) }
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LunaPillButton(
+                        text = "Log today",
+                        onClick = { onQuickNavigate(SelfTrackingTab.Mood) }
+                    )
                 }
             }
         }
@@ -1398,6 +1442,13 @@ fun DashboardTab(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DashboardShortcutCard("Cup Tracker", Icons.Default.WaterDrop, Modifier.weight(1f)) { onDeepNavigate("cup_tracker") }
                 DashboardShortcutCard("AI Assistant", Icons.Default.Psychology, Modifier.weight(1f)) { onDeepNavigate("ai_assistant") }
+            }
+        }
+
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DashboardShortcutCard("Health Stats", Icons.Default.BarChart, Modifier.weight(1f)) { onDeepNavigate("health_statistics") }
+                DashboardShortcutCard("About Luna Care", Icons.Default.Info, Modifier.weight(1f)) { onDeepNavigate("about") }
             }
         }
 

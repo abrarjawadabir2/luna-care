@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF9F8">
-  <meta name="description" content="LunaCare is an open-source Android menstrual wellness project for cycle records, personal reflection, and reproductive health education.">
+  <meta name="description" content="Luna Care is a women's health app for Android. Track periods, flow, symptoms and mood, keep a health journal and explore menstrual health.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="LunaCare — A little more room to understand yourself">
   <meta property="og:description" content="Cycle records, wellbeing reflections, and clear menstrual health information, on your terms.">
@@ -166,6 +166,19 @@
       html { scroll-behavior: auto; }
       .button { transition: none; }
     }
+    @media (min-width: 900px) {
+      #approach .container { width: min(1280px, 92%); }
+      #approach .section-header { max-width: none; display: grid; grid-template-columns: 1fr 1.3fr; gap: 4vw; align-items: center; }
+      #approach h2 { margin: 0; }
+      #approach .feature { padding: 28px; background: var(--blush); border-radius: 20px; border-top: none; }
+      #approach .feature:nth-child(3n+2) { background: #eee9f7; }
+      #approach .feature:nth-child(3n) { background: #e0efe9; }
+    }
+    .about-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 28px; }
+    .about-meta-card { padding: 22px; background: #fff; border: 1px solid #e6d7de; border-radius: 18px; }
+    .about-meta-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .about-meta-card p, .about-meta-card li { margin: 0; font-size: 0.95rem; line-height: 1.6; }
+    .about-meta-card ol, .about-meta-card ul { margin: 8px 0 0; padding-left: 1.25rem; }
   </style>
 </head>
 <body>
@@ -180,9 +193,10 @@
         LunaCare
       </a>
       <div class="header-links">
-        <a href="#approach">What it does</a>
+        <a href="#approach">About</a>
         <a href="#privacy">Privacy</a>
         <a href="#download">Get the app</a>
+        <a href="#questions">FAQ</a>
         <a href="https://github.com/abrarjawadabir2/luna-care">GitHub</a>
       </div>
     </nav>
@@ -193,7 +207,7 @@
       <div class="container hero-grid">
         <div>
           <h1 id="hero-title">Your cycle is personal. <em>Your space should be too.</em></h1>
-          <p class="lead">A place to make sense of changes, remember how you felt, and find menstrual health information without the noise.</p>
+          <p class="lead">Record your period, flow, symptoms and mood. Look back at your journal when you want to remember how you felt last month.</p>
           <div class="actions">
             <a class="button primary" href="#download">Explore the Android app <span aria-hidden="true">→</span></a>
             <a class="button secondary" href="#approach">See what LunaCare offers</a>
@@ -235,22 +249,36 @@
     <section class="section feature-section" id="approach" aria-labelledby="approach-title">
       <div class="container">
         <div class="section-header">
-          <h2 id="approach-title">Useful tools. No pressure to be perfect.</h2>
-          <p>LunaCare brings together a few everyday tasks so you can learn about your patterns at your own pace.</p>
+          <h2 id="approach-title">About Luna Care</h2>
+          <p>Luna Care is a dedicated women's health and menstrual wellness application for Android. Track periods, flow, pain, symptoms, mood, sleep and hydration, keep a personal health journal, and read clear reproductive health education.</p>
         </div>
         <div class="feature-list">
           <article class="feature">
-            <h3>Keep a cycle history</h3>
-            <p>Record start dates, flow, and symptoms. Cycle estimates are only estimates, not medical conclusions.</p>
+            <h3>Period &amp; symptom tracking</h3>
+            <p>Record period dates, flow intensity, cramps, fatigue, bloating, mood, pain severity, sleep and hydration. Estimated next period and ovulation dates are clearly labeled as statistical estimates, never medical conclusions or contraception.</p>
           </article>
           <article class="feature">
-            <h3>Make sense of how you feel</h3>
-            <p>Use mood check-ins and a private journal to note what is important to you.</p>
+            <h3>Personal health journaling</h3>
+            <p>Maintain private notes on symptoms, medications, and questions for upcoming clinical visits, and export a readable health summary directly from your device whenever you choose.</p>
           </article>
           <article class="feature">
-            <h3>Learn without judgment</h3>
-            <p>Read clear introductions to menstrual health and menstrual cup care, with clinical guidance when needed.</p>
+            <h3>Women's health education</h3>
+            <p>Explore plain-language guides on cycle phases, menstrual cup care, PCOS awareness, PMS and PMDD education, optional partner support, and urgent warning signs that merit medical care.</p>
           </article>
+        </div>
+        <div class="about-meta-grid">
+          <div class="about-meta-card">
+            <h3>Our mission &amp; who it helps</h3>
+            <p>Our mission is to offer calm, reliable menstrual wellness tools without ads or data brokering. Luna Care helps women tracking cycles, people preparing symptom histories for clinicians, learners exploring menstrual health, and supportive partners with clear consent.</p>
+          </div>
+          <div class="about-meta-card">
+            <h3>How Luna Care works</h3>
+            <p>Everything starts offline on your Android device using an on-device Room database with encrypted sensitive notes and optional PIN protection. Choose Self-Tracking, Support Mode, or Education-Only mode during onboarding.</p>
+          </div>
+          <div class="about-meta-card">
+            <h3>Version, release history &amp; licence</h3>
+            <p><strong>Current version:</strong> 1.6.0 (Android API 24+ / Android 7.0+). <strong>Licence:</strong> Apache License 2.0. <strong>History:</strong> v1.6.0 adds the updated Material 3 design system, Health Statistics &amp; export, and expanded About/Help/Updates screens; v1.0.0 introduced native Room cycle &amp; journal tracking.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -273,17 +301,17 @@
     <section class="section" id="download" aria-labelledby="download-title">
       <div class="container release-grid">
         <div>
-          <h2 id="download-title">Follow its progress. Try it thoughtfully.</h2>
-          <p>Browse the source and the Android builds while work continues on the production release.</p>
+          <h2 id="download-title">Install Luna Care on Android</h2>
+          <p>On Android 7.0 (API 24) or later, open the official Releases page, select a verified signed release, download <strong>LunaCare.apk</strong>, verify <code>SHA256SUMS.txt</code> if desired, then open the downloaded installer, tap Install, and complete onboarding.</p>
         </div>
         <div class="release-detail">
-          <p>Android development builds may be available on GitHub. They aren't a verified consumer release. Windows and macOS desktop versions have not been released.</p>
+          <p>If only debug or unsigned builds are listed, wait for a signed release. The AAB and source archives are for developers. Always keep Android security protections enabled. For support, open an issue on <a href="https://github.com/abrarjawadabir2/luna-care/issues">GitHub</a> without sharing personal health details.</p>
           <a class="button primary" href="https://github.com/abrarjawadabir2/luna-care/releases">View GitHub releases <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
 
-    <section class="section questions" aria-labelledby="questions-title">
+    <section class="section questions" id="questions" aria-labelledby="questions-title">
       <div class="container questions-grid">
         <h2 id="questions-title">Good to know</h2>
         <div>
