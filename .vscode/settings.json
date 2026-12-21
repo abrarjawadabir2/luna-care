@@ -9,5 +9,6 @@
   },
   "[github-actions-workflow]": {
     "editor.validate": false
-  }
+  },
+  "java.configuration.updateBuildConfiguration": "interactive"
 }

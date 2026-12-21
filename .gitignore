@@ -41,11 +41,14 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Antigravity IDE session logs & agent traces
+# Antigravity IDE session logs & personal AI agent tooling
 .agent/
 .gsd/
 .antigravity/
 .agents/
+.gemini/
+.claude/
+.ecc/
 
 # OS files & logs
 .DS_Store
